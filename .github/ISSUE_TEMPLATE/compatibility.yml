@@ -1,0 +1,37 @@
+name: APK compatibility regression
+description: Report regressions or incorrect diagnostics. Record isolated launch failures in Compatibility.
+labels: [compatibility]
+body:
+  - type: markdown
+    attributes:
+      value: Search existing issues first. Remove personal data, paths, credentials and identifiers. Never attach APKs or full logs.
+  - type: textarea
+    id: field0
+    attributes:
+      label: "Public package name, version code and ABI"
+    validations:
+      required: true
+  - type: textarea
+    id: field1
+    attributes:
+      label: "Manager, macOS, chip, Android CLI and apksim versions"
+    validations:
+      required: true
+  - type: textarea
+    id: field2
+    attributes:
+      label: "Profile, mode, Activity, manual or MCP steps"
+    validations:
+      required: true
+  - type: textarea
+    id: field3
+    attributes:
+      label: "Previous and current behavior including window responsiveness"
+    validations:
+      required: true
+  - type: textarea
+    id: field4
+    attributes:
+      label: "Optional redacted screenshot or short relevant log excerpt"
+    validations:
+      required: false

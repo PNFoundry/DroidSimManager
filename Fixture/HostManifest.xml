@@ -1,0 +1,27 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.pn.hostprobe" android:versionCode="2" android:versionName="1.1">
+ <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36"/>
+ <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+ <uses-permission android:name="android.permission.VIBRATE" android:maxSdkVersion="28"/>
+ <application android:icon="@mipmap/pn" android:label="PN Host &amp; Files" android:theme="@android:style/Theme.Material.Light.NoActionBar">
+  <activity android:name=".HostProbe" android:exported="true">
+   <intent-filter>
+    <action android:name="android.intent.action.MAIN"/>
+    <category android:name="android.intent.category.LAUNCHER"/>
+   </intent-filter>
+   <intent-filter android:autoVerify="true">
+    <action android:name="android.intent.action.VIEW"/>
+    <category android:name="android.intent.category.DEFAULT"/>
+    <category android:name="android.intent.category.BROWSABLE"/>
+    <data android:scheme="https" android:host="example.invalid" android:pathPrefix="/hello"/>
+   </intent-filter>
+   <intent-filter>
+    <action android:name="android.intent.action.VIEW"/>
+    <category android:name="android.intent.category.BROWSABLE"/>
+    <data android:scheme="pnprobe" android:host="sample"/>
+   </intent-filter>
+  </activity>
+  <service android:name=".DemoService" android:enabled="false" android:exported="false"/>
+  <receiver android:name=".DemoReceiver" android:enabled="false" android:exported="false"/>
+  <provider android:name=".DemoProvider" android:enabled="false" android:exported="false" android:authorities="dev.pn.hostprobe.demo"/>
+ </application>
+</manifest>

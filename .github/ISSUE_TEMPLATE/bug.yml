@@ -1,0 +1,31 @@
+name: Manager bug
+description: Report a reproducible problem with the macOS manager.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Search existing issues first. Remove personal data, paths, credentials and identifiers. Never attach APKs or full logs.
+  - type: textarea
+    id: field0
+    attributes:
+      label: "Manager version, macOS, chip and installation method"
+    validations:
+      required: true
+  - type: textarea
+    id: field1
+    attributes:
+      label: "Steps to reproduce"
+    validations:
+      required: true
+  - type: textarea
+    id: field2
+    attributes:
+      label: "Expected and actual result including any error message"
+    validations:
+      required: true
+  - type: textarea
+    id: field3
+    attributes:
+      label: "Optional redacted screenshot or short relevant log excerpt"
+    validations:
+      required: false

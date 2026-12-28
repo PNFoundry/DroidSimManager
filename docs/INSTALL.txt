@@ -1,0 +1,16 @@
+PN DroidSim Manager 0.5.9 [BETA] · Apple Silicon · macOS 14+
+
+1. Перетащите приложение в Applications и откройте его оттуда.
+2. У этой бета-версии локальная подпись без нотарификации. Проверьте источник и SHA-256 образа. Если macOS не может проверить разработчика и вы доверяете сборке, после первой попытки запуска откройте Системные настройки → Конфиденциальность и безопасность → Открыть всё равно. Не отключайте Gatekeeper. При предупреждении о вредоносном ПО остановитесь.
+3. Откройте «Компоненты» → «Найти компоненты». Для отдельного SDK выберите «Создать отдельную среду», затем «Установить недостающие компоненты». Системные установки защищены от удаления. Запускайте только доверенные тестовые APK. Изоляции полноценной ВМ нет.
+
+1. Drag the app to Applications and open it there.
+2. This beta is ad hoc signed and not notarized. Verify the source and image SHA-256. If macOS cannot verify the developer and you trust this build, after the first launch attempt go to System Settings → Privacy & Security → Open Anyway. Keep Gatekeeper enabled. Stop if macOS reports malware.
+3. Open Dependencies → Find components. For a separate SDK choose Create separate environment, then Install missing components. System installations are protected from removal. Use trusted test APKs only. There is no full VM isolation.
+
+MCP · Если вы подключали старую сборку, укажите в клиенте путь к установленному помощнику и перезапустите клиент.
+MCP · If upgrading from a versioned app bundle, set this installed helper path and restart your client.
+
+/Applications/PN DroidSim Manager.app/Contents/Helpers/DroidSimMCP
+
+https://support.apple.com/en-us/102445

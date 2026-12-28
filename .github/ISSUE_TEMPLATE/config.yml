@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Private security report
+    url: https://github.com/PNFoundry/DroidSimManager/blob/main/SECURITY.md
+    about: Do not disclose vulnerabilities or private data in public issues.
+  - name: PNFoundry on Telegram
+    url: https://t.me/pnfoundry/2
+    about: Ask a question about setup or use.

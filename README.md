@@ -1,0 +1,63 @@
+# PN: DroidSim Manager
+
+[Русский](README.ru.md) · [Compatibility](docs/COMPATIBILITY.md) · [MCP](docs/MCP.md) · [Releases](https://github.com/PNFoundry/DroidSimManager/releases)
+
+A native SwiftUI manager for testing standalone Android APKs on Apple Silicon Macs. Inspect a manifest before launching, run two builds with separate data, and compare what actually worked in a local journal. Android execution uses the experimental apksim tool from Google’s Android CLI.
+
+**Pre-release · 0.5.9.** Two testers have reported that the manager did not open. The cause is under investigation. Local builds use ad hoc signing and lack notarization. See [first launch](docs/FAQ.md) and [known limitations](docs/KNOWN_LIMITATIONS.md).
+
+> Use trusted development APKs only. Android code runs in a host process without full VM isolation. Separate instances keep app data apart but do not provide a security boundary. [Security and privacy](SECURITY.md)
+
+## Try a comparison
+
+1. Open **APK Inspector** and select an APK to inspect its package, permissions, activities, files, native libraries and signing information. Static inspection does not run the APK.
+2. In **Applications**, choose a folder with two builds of the same package. Open launch options and create a different named instance for each. The main instance shares data and may replace the installed build.
+3. Launch both. In **Storage**, check which files each instance can see. Transfers are manual. Resetting an instance erases its data.
+4. Stop the apps. In **Compatibility**, expand launch settings, compare the selected and observed Activity, and add notes. A ready window alone does not establish that the app works.
+
+![Launch history and functional notes using a synthetic package](docs/screenshots/compatibility.png)
+
+<details><summary>Recording an observation · synthetic example in Russian</summary>
+
+![Launch settings and status editor](docs/screenshots/observation.png)
+</details>
+
+## Install
+
+Apple Silicon only. macOS 14 is the build target. Support across all macOS releases is unverified. For the tested runtime use Android CLI 1.1.17205650 and apksim 0.1.0-bazel. SDK Build Tools 36.1.0 provide aapt2. ADB is optional for the console.
+
+1. If a DMG is available in Releases, verify the published checksum, mount it and drag the app into Applications. Read README.rtf before opening the installed copy. Otherwise build from source below.
+2. In **Dependencies → Find components**, review detected paths. Choose a separate environment if desired. Review each installation prompt and the SDK terms. Google tools are installed separately.
+3. Select a trusted APK folder. Start with a simple app. For automation see [MCP setup](docs/MCP.md). Access is off by default. Grant only the test builds and capabilities needed.
+
+## Build from source
+
+Use a recent Swift toolchain with Swift Testing on an Apple Silicon Mac. The isolated suite and app build require no Android SDK.
+
+```sh
+git clone https://github.com/PNFoundry/DroidSimManager.git
+cd DroidSimManager
+scripts/test.sh
+scripts/build.sh
+open "dist/PN DroidSim Manager 0.5.9.app"
+```
+
+For a disk image, install the pinned Python dependencies into the build directory and run the packaging script. Eject a mounted image of the same version first.
+
+```sh
+python3 -m pip install --target .build/dmgtools --only-binary=:all: -r scripts/dmg-requirements.txt
+scripts/build.sh --dmg
+scripts/check-release.sh
+```
+
+Optional integration tests launch synthetic apps and require a graphical session, Android CLI and pack, JDK, SDK platform 36 and Build Tools 36.1.0. Set JAVA_HOME and ANDROID_HOME as needed. Run `scripts/test.sh --integration` on a test Mac.
+
+## Feedback
+
+[Manager issues and feature requests](https://github.com/PNFoundry/DroidSimManager/issues) · [Telegram](https://t.me/pnfoundry/2) · [Email](mailto:support@pnfoundry.com)
+
+Report reproducible manager bugs and regressions. Record individual APK limitations in Compatibility. Redact personal data from screenshots and logs. For vulnerabilities use [private disclosure](SECURITY.md).
+
+[FAQ](docs/FAQ.md) · [Architecture](ARCHITECTURE.md) · [Roadmap](ROADMAP.md) · [Changes](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
+
+Independent project with no affiliation with Google. Android is a trademark of Google LLC. Original code is licensed under [Apache-2.0](LICENSE). See [third-party notices](THIRD_PARTY_NOTICES.md).

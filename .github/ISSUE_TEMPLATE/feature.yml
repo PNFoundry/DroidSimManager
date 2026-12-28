@@ -1,0 +1,31 @@
+name: Feature request
+description: Suggest an improvement to a workflow.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: Search existing issues first. Remove personal data, paths, credentials and identifiers. Never attach APKs or full logs.
+  - type: textarea
+    id: field0
+    attributes:
+      label: "What problem are you solving?"
+    validations:
+      required: true
+  - type: textarea
+    id: field1
+    attributes:
+      label: "What should change?"
+    validations:
+      required: true
+  - type: textarea
+    id: field2
+    attributes:
+      label: "Alternatives considered"
+    validations:
+      required: false
+  - type: textarea
+    id: field3
+    attributes:
+      label: "Optional redacted screenshot or short relevant log excerpt"
+    validations:
+      required: false
