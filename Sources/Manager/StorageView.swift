@@ -158,7 +158,7 @@ struct StorageView:View {
             if open {
                 Text(item.package+" · "+item.id).font(.caption.monospaced()).textSelection(.enabled)
                 if let last=item.last {Text(tr("Last launch · ","Последний запуск · ")+last.formatted()).font(.caption).foregroundStyle(.secondary)}
-                Text(tr("Files","Файлы")+" "+mediaBytes(tree.bytes)+" · "+tr("Internal data","Внутренние данные")+" "+mediaBytes(tree.system)+" · "+tr("Cache","Кеш")+" "+mediaBytes(tree.cache)).foregroundStyle(.secondary)
+                Text([tr("Files","Файлы")," ",mediaBytes(tree.bytes)," · ",tr("Internal data","Внутренние данные")," ",mediaBytes(tree.system)," · ",tr("Cache","Кеш")," ",mediaBytes(tree.cache)].joined()).foregroundStyle(.secondary)
                 if tree.partial { Text(tr("Partial scan. Some items omitted.","Подсчёт неполный. Часть объектов пропущена.")).foregroundStyle(.orange) }
                 if tree.files==0 { Text(tr("No user files","Пользовательские файлы отсутствуют")).foregroundStyle(.secondary) }
                 if let disk=try? InstanceDisk(root:root,id:item.id,package:item.package) {
@@ -340,11 +340,11 @@ private struct StorageBrowser:View {
         .confirmationDialog(tr("Copy to this app?","Скопировать в это приложение?"),isPresented:Binding(get:{!incoming.isEmpty},set:{if !$0 {incoming=[]}}),titleVisibility:.visible,presenting:incoming) { urls in
             Button(tr("Copy","Копировать")) { add(urls) }
             Button(cancel,role:.cancel){}
-        } message:{ urls in Text(record.name+" · "+record.label+" · "+folder.android+"\n"+String(urls.count)+" · "+(urls.first?.lastPathComponent ?? "")+"\n"+tr("The app can read these copies.","Приложение сможет прочитать копии.")) }
+        } message:{ urls in Text([record.name," · ",record.label," · ",folder.android,"\n",String(urls.count)," · ",(urls.first?.lastPathComponent ?? ""),"\n",tr("The app can read these copies.","Приложение сможет прочитать копии.")].joined()) }
         .confirmationDialog(tr("Move selected files to Trash?","Переместить файлы в Корзину?"),isPresented:Binding(get:{!removal.isEmpty},set:{if !$0 {removal=[]}}),titleVisibility:.visible,presenting:removal) { items in
             Button(tr("Move to Trash","В Корзину"),role:.destructive) { trash(items) }
             Button(cancel,role:.cancel){}
-        } message:{ items in Text(record.name+" · "+folder.android+"\n"+String(items.count)+" · "+mediaBytes(items.reduce(0){$0+$1.size})+"\n"+tr("Files may be in use.","Файлы могут использоваться приложением.")) }
+        } message:{ items in Text([record.name," · ",folder.android,"\n",String(items.count)," · ",mediaBytes(items.reduce(0){$0+$1.size}),"\n",tr("Files may be in use.","Файлы могут использоваться приложением.")].joined()) }
     }
     private func row(_ item:MediaFile)->some View {
         HStack {

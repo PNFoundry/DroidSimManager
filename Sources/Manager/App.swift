@@ -397,7 +397,7 @@ struct Library: View {
             VStack(alignment:.leading,spacing:5) {
                 Text(f.name).font(.headline)
                 if let newer=f.newer(in:m.files) {
-                    Label(tr("Newer in folder","Новее в папке")+" · "+(newer.version ?? "")+" #"+(newer.code ?? ""),systemImage:"arrow.up.circle")
+                    Label([tr("Newer in folder","Новее в папке")," · ",(newer.version ?? "")," #",(newer.code ?? "")].joined(),systemImage:"arrow.up.circle")
                         .font(.caption).foregroundStyle(.blue).help(newer.url.lastPathComponent)
                 }
                 if f.intelOnly {

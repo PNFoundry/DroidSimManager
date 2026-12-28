@@ -167,7 +167,7 @@ struct AgentPanel:View {
             }
             Button(cancel,role:.cancel) {}
         } message: {
-            Text(reviewedCode + " · \(reviewed.count) APK" + (test ? "\n"+policy.mode.title+" · "+options(policy,allowLogs)+"\n"+tr("When history is on, MCP runs stay in the journal after history cleanup.","При включённой истории прогоны MCP остаются в журнале после очистки истории.") : ""))
+            Text([reviewedCode, " · \(reviewed.count) APK", (test ? ["\n",policy.mode.title," · ",options(policy,allowLogs),"\n",tr("When history is on, MCP runs stay in the journal after history cleanup.","При включённой истории прогоны MCP остаются в журнале после очистки истории.")].joined() : "")].joined())
         }
     }
 
