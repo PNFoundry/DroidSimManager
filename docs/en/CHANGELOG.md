@@ -1,5 +1,7 @@
 # Changelog
 
+**English** · [Русский](../ru/CHANGELOG.md) · [Contents](README.md) · [Project home](../../README.md) <!-- docs-nav -->
+
 ## 0.5.9 · local release candidate for testing
 
 - Separated editable owner notes from immutable MCP results. Each eligible MCP attempt with history enabled gets one row, including retained older runs. A single functional verdict can complete the row.
@@ -62,7 +64,6 @@
 - Opt-in MCP helper with scoped APK metadata, optional test control, separate log consent, revocation and an end-to-end harness.
 - Fixed MediaProbe cleanup after VideoView errors. Guest MP4 playback still fails on the tested pack.
 
-
 ## 0.4.0 · multiple instances · 2026-12-20
 
 - Named instances, independent profile selection and data for simultaneous sessions. Select windows via the catalog or sidebar. Names are local and excluded from exported history.
@@ -85,7 +86,7 @@
 
 - Constrain the split view detail pane and render Diagnostics, Logcat and ADB in a dedicated scrollable text view. Add a direct history action and ⌘ return shortcut to each session.
 - Recognize the JNA darwin-arm64 dispatch resource failure, retain its signal in busy logs and display older v1 JNA failures without rewriting reports.
-- Add a synthetic runtime identity probe, offline regression cases and an unpublished [upstream report. No engine, host library or APK patching.
+- Add a synthetic runtime identity probe, offline regression cases and an unpublished upstream report. No engine, host library or APK patching.
 
 ## 0.2.1 · history navigation and diagnostics · 2026-12-19
 
@@ -98,7 +99,7 @@
 - Static APK Inspector, guarded ZIP reader, XML reconstruction and structural search, resource previews, signing information and SHA-256.
 - Alternate APK viewer registration, per-instance launch settings, explicit Download transfers and text entry. HTTPS addresses require manual entry and confirmation.
 - Default sensitive Android permission deny list, one-launch desktop notification forwarding and opt-in appearance updates. Stricter data directory validation.
-- Synthetic HostProbe, [host matrix](docs/HOST_INTEGRATION.md), regression checks and seven unpublished upstream drafts.
+- Synthetic HostProbe, [host matrix](HOST_INTEGRATION.md), regression checks and seven unpublished upstream drafts.
 
 ## 0.1.2 · local diagnostics preview · 2026-12-19
 

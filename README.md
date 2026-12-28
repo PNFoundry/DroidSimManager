@@ -1,12 +1,12 @@
 # PN: DroidSim Manager
 
-[Русский](README.ru.md) · [Compatibility](docs/COMPATIBILITY.md) · [MCP](docs/MCP.md) · [Releases](https://github.com/PNFoundry/DroidSimManager/releases)
+[Русский](README.ru.md) · [Compatibility](docs/en/COMPATIBILITY.md) · [Documentation](docs/en/README.md) · [MCP](docs/en/MCP.md) · [Releases](https://github.com/PNFoundry/DroidSimManager/releases)
 
 A native SwiftUI manager for testing standalone Android APKs on Apple Silicon Macs. Inspect a manifest before launching, run two builds with separate data, and compare what actually worked in a local journal. Android execution uses the experimental apksim tool from Google’s Android CLI.
 
-**Pre-release · 0.5.9.** Two testers have reported that the manager did not open. The cause is under investigation. Local builds use ad hoc signing and lack notarization. See [first launch](docs/FAQ.md) and [known limitations](docs/KNOWN_LIMITATIONS.md).
+**Pre-release · 0.5.9.** Two testers have reported that the manager did not open. The cause is under investigation. Local builds use ad hoc signing and lack notarization. See [first launch](docs/en/FAQ.md) and [known limitations](docs/en/KNOWN_LIMITATIONS.md).
 
-> Use trusted development APKs only. Android code runs in a host process without full VM isolation. Separate instances keep app data apart but do not provide a security boundary. [Security and privacy](SECURITY.md)
+> Use trusted development APKs only. Android code runs in a host process without full VM isolation. Separate instances keep app data apart but do not provide a security boundary. [Security and privacy](docs/en/SECURITY.md)
 
 ## APKs to try first
 
@@ -24,20 +24,34 @@ Results vary by APK and engine version. Both apps are separate downloads.
 3. Launch both. In **Storage**, check which files each instance can see. Transfers are manual. Resetting an instance erases its data.
 4. Stop the apps. In **Compatibility**, expand launch settings, compare the selected and observed Activity, and add notes. A ready window alone does not establish that the app works.
 
-![Launch history and functional notes using a synthetic package](docs/screenshots/compatibility.png)
+![Launch history and functional notes using a synthetic package](docs/images/screenshots/compatibility.png)
 
 <details><summary>Recording an observation · synthetic example in Russian</summary>
 
-![Launch settings and status editor](docs/screenshots/observation.png)
+![Launch settings and status editor](docs/images/screenshots/observation.png)
 </details>
 
 ## Install
 
 Apple Silicon only. macOS 14 is the build target. Support across all macOS releases is unverified. For the tested runtime use Android CLI 1.1.17205650 and apksim 0.1.0-bazel. SDK Build Tools 36.1.0 provide aapt2. ADB is optional for the console.
 
-1. If a DMG is available in Releases, verify the published checksum, mount it and drag the app into Applications. Read README.rtf before opening the installed copy. Otherwise build from source below.
-2. In **Dependencies → Find components**, review detected paths. Choose a separate environment if desired. Review each installation prompt and the SDK terms. Google tools are installed separately.
-3. Select a trusted APK folder. Start with a simple app. For automation see [MCP setup](docs/MCP.md). Access is off by default. Grant only the test builds and capabilities needed.
+If a DMG is available in Releases, verify the published checksum, mount it and drag the app into Applications. Read README.rtf before opening the installed copy. Otherwise build from source below.
+
+### If macOS cannot verify the developer
+
+This beta is ad hoc signed and has no Apple notarization. Verify the source and DMG checksum before launch. Stop if macOS reports damage or malware. Keep Gatekeeper enabled.
+
+1. Open ** → System Settings → Privacy & Security** and scroll down to **Security**.
+2. If **Allow applications from** is set to **App Store** only, you can select **App Store and identified developers** to allow other sources. This Mac-wide setting does not by itself approve this beta.
+3. Try opening **PN DroidSim Manager** from Applications again. Return to **Security**.
+4. If **Open Anyway** appears specifically for PN DroidSim Manager and you trust this build, click it and confirm.
+
+If the button is missing or the app immediately exits, record the exact message and macOS version. The cause of the two reported failures remains unknown. [Apple guidance](https://support.apple.com/en-us/102445) · [Diagnostics](docs/en/FAQ.md)
+
+### Set up Android tools
+
+1. In **Dependencies → Find components**, review detected paths. Choose a separate environment if desired. Review each installation prompt and the SDK terms. Google tools are installed separately.
+2. Select a trusted APK folder. Start with a simple app. For automation see [MCP setup](docs/en/MCP.md). Access is off by default. Grant only the test builds and capabilities needed.
 
 ## Build from source
 
@@ -65,8 +79,8 @@ Optional integration tests launch synthetic apps and require a graphical session
 
 [Manager issues and feature requests](https://github.com/PNFoundry/DroidSimManager/issues) · [Telegram](https://t.me/pnfoundry/2) · [Email](mailto:support@pnfoundry.com)
 
-Report reproducible manager bugs and regressions. Record individual APK limitations in Compatibility. Redact personal data from screenshots and logs. For vulnerabilities use [private disclosure](SECURITY.md).
+Report reproducible manager bugs and regressions. Record individual APK limitations in Compatibility. Redact personal data from screenshots and logs. For vulnerabilities use [private disclosure](docs/en/SECURITY.md).
 
-[FAQ](docs/FAQ.md) · [Architecture](ARCHITECTURE.md) · [Roadmap](ROADMAP.md) · [Changes](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
+[FAQ](docs/en/FAQ.md) · [Architecture](docs/en/ARCHITECTURE.md) · [Roadmap](docs/en/ROADMAP.md) · [Changes](docs/en/CHANGELOG.md) · [Contributing](docs/en/CONTRIBUTING.md)
 
 Independent project with no affiliation with Google. Android is a trademark of Google LLC. Original code is licensed under [Apache-2.0](LICENSE). See [third-party notices](THIRD_PARTY_NOTICES.md).

@@ -1,7 +1,10 @@
 # Интеграция Android с macOS · PN DroidSim Manager 0.2.0
 
+[English](../en/HOST_INTEGRATION.md) · **Русский** · [Оглавление](README.md) · [Главная](../../README.ru.md) <!-- docs-nav -->
+
 Срез локальной сборки от 19 декабря 2026 года. Mac M4, arm64, macOS 27.2.1 (26B131), Android CLI 1.1.17205650, droidsim 0.1.0-bazel, Android 17 API 37, профиль phone-small. Результаты относятся к этому сочетанию версий. Новая версия пакета требует повторения проверок.
 
+<!-- section: reading-the-matrix -->
 ## Как читать матрицу
 
 Статус относится к действию в первом столбце. API macOS и Linux в строках без подтверждённой связи являются кандидатами. Для Linux приведены возможные аналоги, тестов и порта нет. «Менеджер» означает, что достаточно оболочки. «Движок» означает, что нужна поддерживаемая точка подключения в apksim. Если проверена только оболочка, Android-часть указана отдельно.
@@ -16,12 +19,13 @@
 
 Наличие Java-объекта, системного API или строки в логе само по себе не доказывает работу оборудования. Отрицательный resolveActivity относится к данному APK, профилю, MIME и условиям видимости пакетов. Мы не выдаём такую пробу за запрет со стороны Google.
 
+<!-- section: tests-and-limits-of-evidence -->
 ## Проверки и границы выводов
 
 - **S** — статический анализ исходников, Info.plist, справки run/ctl и SDK. Команды движка проходят через `ANDROID_CLI_APKSIM=1 android --no-metrics apksim --`. Бинарники не изменялись. В справке есть SDL, auto/host/null, desktop-notifications и deny-permissions. Универсального публичного механизма передачи Android Intent оболочке не найдено.
 - **M** — изолированные тесты менеджера. Проверены независимые настройки, команды, одноразовые уведомления, ограничения текста и URL, байты файлов, подмена пути, симлинки и повторы. Панели AppKit, Finder, браузер и системные разрешения вручную не проверялись.
 - **U** — SwiftUI со специальным флагом сборки. Открыты разделы Inspector, выполнен поиск до создания сеанса. Затем прошёл сценарий с Counter и ADB. Проверка программная, без имитации системных кликов.
-- **R** — собственный [HostProbe](../Fixture/HostProbe.java), [манифест](../Fixture/HostManifest.xml) и реальная CLI. В журнале 264 службы, 53 названы hand-written, 210 empty. Ниже «объект» означает успешный getSystemService, «реестр» означает наличие в перечне hand-written. Реестр не доказывает полноту службы.
+- **R** — собственный [HostProbe](../../Fixture/HostProbe.java), [манифест](../../Fixture/HostManifest.xml) и реальная CLI. В журнале 264 службы, 53 названы hand-written, 210 empty. Ниже «объект» означает успешный getSystemService, «реестр» означает наличие в перечне hand-written. Реестр не доказывает полноту службы.
 - **A** — моно AudioTrack, 440 Гц с плавными краями, 48 кГц, 200 мс. Принято и проиграно по счётчику 9600 кадров. Выход SDL/CoreAudio открылся с двумя каналами. В контрольном запуске null счётчик также достиг 9600. Слышимость не проверялась.
 - **I** — input tap 300 500, key A, text PN-Тест дали ACTION_DOWN/UP и совпадение в EditText. Отдельно ctl input host-text прошёл. host-key был поставлен в очередь, callback A этим путём не подтверждён. В чистом экземпляре ctl input scroll 300 500 1 вызвал ACTION_SCROLL (8), source=8194, ось VSCROLL=1.0. pinch 300 500 30 80 350 дал пары POINTER_DOWN/UP с двумя указателями. Счётчики scrollEvents=1, pinchGestures=1, dropped=0. Команды compose PN-Тест и finish-compose завершились с совпадением в EditText. Физических действий пользователя не было.
 - **N** — notify(41) канала pn, IMPORTANCE_LOW. Одна активная запись, dumpsys показал posted=1, dropped=0, desktop=osascript. Без флага desktop=off. Упомянутый в справке notify-send не установлен. Нет доказательства показа, клика и доставки после выхода.
@@ -30,6 +34,7 @@
 - **C** — ctl night yes изменил маску uiMode с 16 на 32 и пересоздал Activity. Locale en_US и зона GMT в обоих состояниях. Служба датчиков перечислила виртуальные акселерометр, освещённость и гироскоп. Координаты не запрашивались.
 - **P** — при передаче deny-списка запуск записал все семь имён в policy deny. С общим --deny-permissions зарегистрированы notification-dropped reason=no-permission и ноль активных уведомлений. Отказ конкретного оборудования не проверялся. По справке без политики движок может автоматически разрешить запросы.
 
+<!-- section: hardware -->
 ## Оборудование
 
 | Действие | Android API | API macOS | Статус | apksim и результат | Где реализовать и что проверить | Разрешение и риск | Linux |
@@ -51,6 +56,7 @@
 | Координаты Mac | LocationManager | CoreLocation | REQUIRES_ENGINE_EXTENSION | R location в реестре, C есть управление симуляцией, реальные координаты не читались | Движок для разрешений и жизненного цикла, оставить тестовые координаты | COARSE/FINE_LOCATION и разрешение Mac, раскрытие маршрута | GeoClue |
 | Touch ID | BiometricPrompt, BiometricManager | LocalAuthentication LAContext | REQUIRES_ENGINE_EXTENSION | R biometric и fingerprint объекты, вход не выполнялся | Движок, начать с результатов симуляции, криптопривязку исследовать отдельно | USE_BIOMETRIC, явный системный запрос, риск ложного подтверждения | fprintd, PAM |
 
+<!-- section: files-and-desktop -->
 ## Файлы и рабочий стол
 
 | Действие | Android API | API macOS | Статус | apksim и результат | Где реализовать и что проверить | Разрешение и риск | Linux |
@@ -77,6 +83,7 @@
 | Keychain | AccountManager, Credential Manager | Security SecItem | UNSUPPORTED | S политика менеджера исключает выдачу данных, R account в реестре не доказывает доступ | Не переносить пароли, при необходимости использовать фиктивные учётные записи | Никакие доступы не запрашивать, компрометация учётных записей | Secret Service только для своих данных |
 | Android Keystore | KeyStore AndroidKeyStore, KeyGenParameterSpec | SecKey, Secure Enclave | REQUIRES_ENGINE_EXTENSION | S связка провайдера с Mac не обнаружена, операции с ключами не проводились | Движок, отдельно проверить генерацию временных тестовых ключей, исключить ложную аттестацию | Раздельные ключи экземпляров, явное согласие на операцию, не экспортировать ключи | PKCS#11, TPM2 при наличии |
 
+<!-- section: limits-and-next-steps -->
 ## Ограничения и дальнейшая работа
 
 Один экземпляр обычно соответствует пакету. Для разных сборок есть отдельные данные по пути. Менеджер сохраняет отключение звука, тему и общий отказ в Android-разрешениях. Для уведомлений требуется новое согласие при каждом запуске. По умолчанию менеджер передаёт запрет CAMERA, RECORD_AUDIO, ACCESS_FINE_LOCATION, ACCESS_COARSE_LOCATION, BLUETOOTH_CONNECT, BLUETOOTH_SCAN, READ_CONTACTS. Установленный CLI сам управляет оставшимися запросами. Включение запретов может повлиять на работу приложений.
@@ -85,16 +92,19 @@
 
 Ближайшая проверка — вручную проверить физические клавиши, русскую раскладку, мышь, смену аудиовыхода, видимость синтетического уведомления и системные диалоги. Следующий релиз — повторяемый отчёт о возможностях конкретной версии и проверка кодов ошибок. Запросы к разработчикам движка подготовлены локально. Устанавливать перехватчики, читать приватные сокеты, подменять бинарники или автоматизировать разрешения не предлагается.
 
+<!-- section: sources -->
 ## Основания
 
 Установленная справка и [протокол испытаний](COMPATIBILITY.md) определяют фактический статус. Для статической части использованы описания [AAPT2](https://developer.android.com/tools/aapt2), [apksigner](https://developer.android.com/tools/apksigner), [apkanalyzer](https://developer.android.com/tools/apkanalyzer), [риска обхода пути ZIP](https://developer.android.com/privacy-and-security/risks/zip-path-traversal) и [Android App Links](https://developer.android.com/training/app-links). autoVerify в манифесте указывает на запрос верификации домена. Сетевой проверки домена Inspector не выполняет.
 
 Платформенные точки интеграции и границы согласия описаны в документации Apple по [NSWorkspace](https://developer.apple.com/documentation/appkit/nsworkspace), [AVFoundation](https://developer.apple.com/documentation/avfoundation/requesting-authorization-to-capture-and-save-media), [UserNotifications](https://developer.apple.com/documentation/usernotifications/asking-permission-to-use-notifications), [LocalAuthentication](https://developer.apple.com/documentation/localauthentication) и [Keychain Services](https://developer.apple.com/documentation/security/keychain-services). Эти документы не подтверждают наличие соответствующих каналов в apksim.
 
+<!-- section: 0-2-2-java-platform-identity -->
 ## Дополнение 0.2.2 · идентификация платформы Java
 
-На синтетическом HostProbe гостевой код получил os.name=Darwin, os.arch=arm64, java.vm.name=Dalvik, Android ABI arm64-v8a и результат System.mapLibraryName("jnidispatch") равный libjnidispatch.so. В независимом логе загрузчик искал com/sun/jna/darwin-arm64/libjnidispatch.so. В справке run не обнаружено параметра изменения Java-свойства. Для согласованного поведения гостевого окружения требуется проверка на уровне движка. Статус REQUIRES_ENGINE_EXTENSION. Подмена библиотек и модификация APK не применялись. Анализ, источники и шаги для разработчиков движка.
+На синтетическом HostProbe гостевой код получил os.name=Darwin, os.arch=arm64, java.vm.name=Dalvik, Android ABI arm64-v8a и результат System.mapLibraryName("jnidispatch") равный libjnidispatch.so. В независимом логе загрузчик искал com/sun/jna/darwin-arm64/libjnidispatch.so. В справке run не обнаружено параметра изменения Java-свойства. Для согласованного поведения гостевого окружения требуется проверка на уровне движка. Статус REQUIRES_ENGINE_EXTENSION. Подмена библиотек и модификация APK не применялись.
 
+<!-- section: 0-3-0-playback-and-web -->
 ## Дополнение 0.3.0 · воспроизведение и веб
 
 | Действие | Android API | API macOS | Статус | apksim и результат | Где реализовать и что проверить | Разрешение и риск | Linux |
@@ -102,4 +112,4 @@
 | Локальное видео и звук | VideoView, MediaPlayer, AudioTrack | AVKit, AVFoundation | PARTIAL_SUPPORT | PCM через SDL/CoreAudio работает, на нашем MP4 MediaPlayer вернул -1010 | Менеджер проиграл тот же MP4 отдельно. Для улучшения декодирования внутри гостя нужен движок | Только выбранный файл, недоверенные форматы, громкость | GStreamer |
 | Встроенный веб-просмотр | android.webkit.WebView | WKWebView | PARTIAL_SUPPORT | Chromium WebView 145.0.7632.218 отрисовал локальный HTML | WebKit менеджера проверен отдельно. Перенос Intent и cookies отсутствует | Ввод URL вручную, временный контекст, внешние сайты получают сетевые данные | WebKitGTK |
 
-Владелец подтвердил ручной ввод русского и английского текста в тестовом APK. Язык оболочки теперь можно переключать независимо от языка Android. Плеер использует [AVPlayerView](https://developer.apple.com/documentation/avkit/avplayerview). Браузер использует [временное хранилище WebKit](https://developer.apple.com/documentation/webkit/wkwebsitedatastore/nonpersistent%28%29) и [WKUIDelegate](https://developer.apple.com/documentation/webkit/wkuidelegate). Шаги воспроизведения ограничения видео.
+Владелец подтвердил ручной ввод русского и английского текста в тестовом APK. Язык оболочки теперь можно переключать независимо от языка Android. Плеер использует [AVPlayerView](https://developer.apple.com/documentation/avkit/avplayerview). Браузер использует [временное хранилище WebKit](https://developer.apple.com/documentation/webkit/wkwebsitedatastore/nonpersistent%28%29) и [WKUIDelegate](https://developer.apple.com/documentation/webkit/wkuidelegate).

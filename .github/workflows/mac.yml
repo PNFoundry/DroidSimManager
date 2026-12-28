@@ -10,6 +10,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+      - run: python3 scripts/check-docs.py
       - run: swift --version
       - run: scripts/test.sh
       - run: scripts/build.sh

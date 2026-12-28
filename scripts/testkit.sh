@@ -14,8 +14,14 @@ cp .build/host/HostProbe.apk .build/media/MediaProbe.apk "$stage/$kit/APK/"
 cp Fixture/PN-Test.mp4 "$stage/$kit/Media/"
 cp .build/PN.iconset/icon_256x256.png "$stage/$kit/Media/PN.png"
 printf 'PN synthetic manual transfer test\n' > "$stage/$kit/Note.txt"
-cp docs/BETA_0.5.9.ru.md "$stage/$kit/README.md"
-cp docs/INSTALL.txt docs/BETA_0.5.4.ru.md "$stage/$kit/"
+cp docs/INSTALL.txt "$stage/$kit/"
+# The standalone kit has no repository navigation or source tree.
+for lang in ru en; do
+  readme="README.$lang.md"
+  if [[ "$lang" == ru ]]; then readme="README.md"; fi
+  sed '/<!-- docs-nav -->/d' "docs/$lang/BETA_0.5.9.md" > "$stage/$kit/$readme"
+  sed '/<!-- docs-nav -->/d' "docs/$lang/BETA_0.5.4.md" > "$stage/$kit/BETA_0.5.4.$lang.md"
+done
 python3 - "$stage/$kit/Media/Alarms/PN-test.wav" <<'PY'
 import math, struct, sys, wave
 with wave.open(sys.argv[1], "wb") as f:
