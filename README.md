@@ -8,6 +8,15 @@ A native SwiftUI manager for testing standalone Android APKs on Apple Silicon Ma
 
 > Use trusted development APKs only. Android code runs in a host process without full VM isolation. Separate instances keep app data apart but do not provide a security boundary. [Security and privacy](SECURITY.md)
 
+## APKs to try first
+
+After [installation](#install), download the APKs to a dedicated folder on your Mac. In **Applications**, click **Choose folder**, select that folder and click **Launch** on the game card.
+
+1. **[Shattered Pixel Dungeon on F-Droid](https://f-droid.org/en/packages/com.shatteredpixel.shatteredpixeldungeon/)** — start here. Choose **Download APK** under the version you want. Start a new game, take a few turns and check the sound. Gameplay was smooth with working audio on our MacBook Neo.
+2. **[Telegram for Android](https://telegram.org/android)** — try this for an example of partial compatibility. Reaching the sign-in screen is enough for a first check. Use a separate test account if you go further. In our tests we could sign in and browse channels, but video, audio and stories did not play, and opening a profile could crash the app.
+
+Results vary by APK and engine version. Both apps are separate downloads.
+
 ## Try a comparison
 
 1. Open **APK Inspector** and select an APK to inspect its package, permissions, activities, files, native libraries and signing information. Static inspection does not run the APK.
