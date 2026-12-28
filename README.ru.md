@@ -32,7 +32,7 @@
 
 ## Сборка
 
-Нужны Mac с Apple Silicon и современный Swift со Swift Testing. Для изолированных тестов и сборки приложения Android SDK не требуется.
+Нужен Mac с Apple Silicon. Локально сборка проверена на Swift 6.4.2 со Swift Testing. Swift 6.1.2 не справляется с проверкой типов в нескольких представлениях SwiftUI. Для изолированных тестов и сборки приложения Android SDK не требуется.
 
 ```sh
 git clone https://github.com/PNFoundry/DroidSimManager.git

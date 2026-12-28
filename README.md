@@ -32,7 +32,7 @@ Apple Silicon only. macOS 14 is the build target. Support across all macOS relea
 
 ## Build from source
 
-Use a recent Swift toolchain with Swift Testing on an Apple Silicon Mac. The isolated suite and app build require no Android SDK.
+Use Swift 6.4.2 (tested locally) with Swift Testing on an Apple Silicon Mac. Swift 6.1.2 fails to type-check several SwiftUI views. The isolated suite and app build require no Android SDK.
 
 ```sh
 git clone https://github.com/PNFoundry/DroidSimManager.git
