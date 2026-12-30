@@ -4,7 +4,7 @@ cd "$(dirname "$0")/.."
 swift build -c release --arch arm64 --product Manager
 swift build -c release --arch arm64 --product DroidSimMCP
 bin="$(swift build -c release --arch arm64 --show-bin-path)"
-app="dist/PN DroidSim Manager 0.5.9.app"
+app="dist/PN DroidSim Manager 0.5.13.app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 mkdir -p "$app/Contents/Helpers"
 cp "$bin/DroidSimMCP" "$app/Contents/Helpers/"
@@ -12,7 +12,7 @@ codesign --force --sign - "$app/Contents/Helpers/DroidSimMCP"
 cp "$bin/Manager" "$app/Contents/MacOS/Manager"
 swift scripts/icon.swift
 iconutil -c icns .build/PN.iconset -o "$app/Contents/Resources/PN.icns"
-cp Fixture/PN-Test.mp4 LICENSE "$app/Contents/Resources/"
+cp Fixture/PN-Test.mp4 LICENSE THIRD_PARTY_NOTICES.md "$app/Contents/Resources/"
 cat > "$app/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -21,8 +21,9 @@ cat > "$app/Contents/Info.plist" <<'PLIST'
 <key>CFBundleIdentifier</key><string>dev.pn.droidsim.manager</string>
 <key>CFBundleName</key><string>PN DroidSim Manager</string>
 <key>CFBundleDisplayName</key><string>PN DroidSim Manager</string>
-<key>CFBundleShortVersionString</key><string>0.5.9</string>
-<key>CFBundleVersion</key><string>19</string>
+<key>CFBundleShortVersionString</key><string>0.5.13</string>
+<key>CFBundleVersion</key><string>26</string>
+<key>PNReleaseChannel</key><string>beta</string>
 <key>CFBundleIconFile</key><string>PN</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleDevelopmentRegion</key><string>en</string>
@@ -53,9 +54,14 @@ if [[ "${1:-}" == "--dmg" ]]; then
   stage="$(mktemp -d .build/dmg.XXXXXX)"
   mkdir "$stage/root"
   swift scripts/dmg-background.swift "$stage"
-  textutil -convert rtf -font Helvetica -fontsize 14 -encoding UTF-8 -output "$stage/root/README.rtf" docs/INSTALL.txt
+  version=$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")
+  swift scripts/guide.swift "$version" "$stage/root/README.pdf"
+  cp "$stage/root/README.pdf" "dist/README-$version.pdf"
   installed="PN DroidSim Manager.app"
   volume="PN DroidSim Manager $(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist") Beta"
+  if [[ -e "/Volumes/$volume" ]]; then
+    volume="$volume ($(plutil -extract CFBundleVersion raw "$app/Contents/Info.plist"))"
+  fi
   if [[ -e "/Volumes/$volume" ]]; then
     echo "Eject /Volumes/$volume before packaging to avoid a numbered background path." >&2
     exit 1
@@ -70,7 +76,7 @@ if [[ "${1:-}" == "--dmg" ]]; then
   hdiutil attach -nobrowse -readonly -mountpoint "$point" "$stage/verified.dmg"
   trap 'hdiutil detach "$point"' EXIT
   test "$(readlink "$point/Applications")" = /Applications
-  cmp "$stage/root/README.rtf" "$point/README.rtf"
+  cmp "$stage/root/README.pdf" "$point/README.pdf"
   test -s "$point/.DS_Store"
   test -s "$point/.background.tiff"
   codesign --verify --deep --strict "$point/$installed"
@@ -86,16 +92,16 @@ with DSStore.open(sys.argv[1]+"/.DS_Store","r") as layout:
     assert bookmark[kBookmarkVolumePath]==mount and bookmark[kBookmarkPath]==[".background.tiff"]
     assert alias.volume.posix_path==mount and alias.target.posix_path.lstrip("/")==".background.tiff"
     print("PASS background bookmark and alias",mount)
-    for item,expected in [(sys.argv[2],(196,135)),("Applications",(624,135)),("README.rtf",(196,383))]:
+    for item,expected in [(sys.argv[2],(196,135)),("Applications",(624,135)),("README.pdf",(196,383))]:
         position=layout[item]["Iloc"]
         assert position==expected, (item,position)
     assert layout["."]["icvp"]["backgroundType"]==2
     assert layout["."]["bwsp"]["WindowBounds"] == "{{120, 120}, {820, 636}}"
-    assert layout["README.rtf"]["Iloc"][1]+112//2+40 <= 636-68-58, "README label clipped by Finder bars"
+    assert layout["README.pdf"]["Iloc"][1]+112//2+40 <= 636-68-58, "README label clipped by Finder bars"
     print("PASS Finder frame, layout and custom background")
 PYTHON
   hdiutil detach "$point"
   trap - EXIT
-  mv -f "$stage/verified.dmg" "dist/PN-DroidSim-0.5.9-arm64.dmg"
-  (cd dist; shasum -a 256 PN-DroidSim-0.5.9-arm64.dmg > PN-DroidSim-0.5.9-arm64.dmg.sha256)
+  mv -f "$stage/verified.dmg" "dist/PN-DroidSim-0.5.13-arm64.dmg"
+  (cd dist; shasum -a 256 PN-DroidSim-0.5.13-arm64.dmg > PN-DroidSim-0.5.13-arm64.dmg.sha256)
 fi

@@ -111,3 +111,21 @@ Attempt.isAgent reads the persisted source from launch conditions, with a fallba
 LaunchDetails consumes stored settings and the filtered entry component. The component may be absent. No intent URL is collected. Zoom is applied to individual log text views. Each expandable region has its own UUID key.
 
 After manual readiness a bounded ping checks the control channel. A user-requested window check and an approved MCP probe share a bounded view query. Only the result category enters the structured report. A timeout does not imply ANR. Foldable errors are scoped to the display controls. Force stop delegates to the existing owned Job termination path, preserving its process group checks. It is recorded independently of a crash and excluded from clean exit statistics.
+
+## 0.5.10 · Beta preparation
+
+During DMG packaging, guide.swift generates a bilingual README.pdf from local assets and the app version. Page 3 provides read-only diagnostics. Empty Storage and APK search results now center in the available area.
+
+## 0.5.11 · First launch and About
+
+Opening an APK through Finder offers launch, catalog import or inspection. For a single file Scanner reads only the selected APK. The saved preference orders buttons. Launch after setup requires confirmation. Window appearance inherits from macOS on reset. About reads version, build and channel from Info.plist.
+
+## 0.5.12 · Disk space management
+
+Question marks explain eight sidebar destinations. Dependencies → Maintenance shows disk usage, large files and uninstall preparation. Manager tracks new standard system SDK and apksim package installations. Existing and unverified packages stay protected.
+
+DiskUsage walks directories relative to descriptors without following symlinks. Cleanup rechecks metadata snapshots. Moving an instance to Trash requires a Manager launch record and a matching instance ID. Package checks cover the path, its absence before install, the receipt and current identity.
+
+## 0.5.13 · Data management and ADB console
+
+Activation and launch checks compare environment and executable identities. A missing environment invalidates launch readiness. Both package inventories use installation receipts. Whole-environment removal requires a switch to system tools and revalidation.

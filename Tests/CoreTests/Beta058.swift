@@ -33,6 +33,7 @@ private struct StorageFixture {
     let tree=try f.disk.scan()
     #expect(tree.files==3 && tree.bytes==12 && !tree.partial)
     #expect(tree.folders.count==7)
+    #expect(Set(tree.largest.map(\.name))==["a.mp4","doc.txt","d"])
     #expect(tree.folders.first{$0.id==f.nested}?.bytes==4)
     #expect(tree.folders.first{$0.id=="Android/data/dev.pn.counter/files"}?.files==1)
     #expect(tree.folders.allSatisfy{!$0.id.contains("other") && !$0.id.contains("Escape")})

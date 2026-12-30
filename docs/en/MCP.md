@@ -1,4 +1,4 @@
-# MCP · Local Android testing in 0.5.9
+# MCP · Local Android testing in 0.5.13
 
 **English** · [Русский](../ru/MCP.md) · [Contents](README.md) · [Project home](../../README.md) <!-- docs-nav -->
 

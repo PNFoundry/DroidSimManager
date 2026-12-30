@@ -16,6 +16,7 @@ public struct StorageTree:Sendable {
     public var system:Int64=0
     public var cache:Int64=0
     public var files=0
+    public var largest=[MediaFile]()
     public var partial=false
     public init() {}
 }
@@ -43,7 +44,7 @@ public struct InstanceDisk:Sendable {
         guard fd>=0 else { throw HostError.unavailable }
         return fd
     }
-    private static func entries(_ fd:Int32,remaining:inout Int,body:(String,stat)throws->Void) throws {
+    static func entries(_ fd:Int32,remaining:inout Int,body:(String,stat)throws->Void) throws {
         let copy=dup(fd)
         guard copy>=0 else { throw HostError.unavailable }
         guard let stream=fdopendir(copy) else { close(copy);throw HostError.unavailable }
@@ -93,6 +94,12 @@ public struct InstanceDisk:Sendable {
                     if visible && !permitted(rel) { return }
                     if info.st_mode&S_IFMT==S_IFREG && info.st_nlink==1 {
                         count+=1;size+=info.st_size
+                        if visible,info.st_size>0,(result.largest.count<10 || info.st_size>(result.largest.last?.size ?? 0)),
+                           let file=try? MediaFile(base.appendingPathComponent(rel,isDirectory:false),path,info) {
+                            result.largest.append(file)
+                            result.largest.sort { $0.size>$1.size }
+                            if result.largest.count>10 { result.largest.removeLast() }
+                        }
                     } else if info.st_mode&S_IFMT==S_IFDIR {
                         let child=openat(fd,name,O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC)
                         guard child>=0 else { result.partial=true;return }

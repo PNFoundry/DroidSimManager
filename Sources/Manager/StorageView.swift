@@ -85,6 +85,7 @@ struct StorageView:View {
         VStack(alignment:.leading,spacing:8) {
             if store.records.isEmpty {
                 ContentUnavailableView(store.scanning ? tr("Scanning…","Поиск…"):tr("Launch an app to create its folders","Запустите приложение, чтобы создать директории"),systemImage:"internaldrive")
+                    .frame(maxWidth:.infinity,maxHeight:.infinity,alignment:.center)
             } else {
                 TextField(tr("Search apps, packages and folders","Поиск приложений, пакетов и папок"),text:$query)
                 ScrollViewReader { proxy in

@@ -127,6 +127,57 @@ public actor Scanner {
             try data.write(to:storage,options:.atomic)
         } catch { /* The catalog also works without a disk cache. */ }
     }
+    // Finder may supply a file outside the catalog. Never enumerate or cache its siblings.
+    public func single(_ url:URL, tool:String?) async throws -> APK {
+        var before=stat()
+        guard url.isFileURL, url.pathExtension.lowercased()=="apk",
+              lstat(url.path,&before)==0, before.st_mode & S_IFMT == S_IFREG else {
+            throw Failure.unavailable(url.lastPathComponent)
+        }
+        let stamp=Stamp(size:Int(before.st_size),modified:try url.resourceValues(forKeys:[.contentModificationDateKey]).contentModificationDate ?? .distantPast,
+                        added:nil,tool:tool,change:"")
+        let apk=try await parse(url,stamp:stamp,strict:true)
+        var after=stat()
+        guard lstat(url.path,&after)==0, before.st_dev==after.st_dev, before.st_ino==after.st_ino,
+              before.st_ctimespec.tv_sec==after.st_ctimespec.tv_sec,
+              before.st_ctimespec.tv_nsec==after.st_ctimespec.tv_nsec else { throw Failure.unavailable(url.lastPathComponent) }
+        return apk
+    }
+    private func parse(_ url:URL,stamp:Stamp,strict:Bool) async throws -> APK {
+        let tool=stamp.tool
+        let archive = try? Archive(url)
+        let validated = (try? archive?.read("AndroidManifest.xml",limit:4194304)) != nil
+        if strict && !validated { throw Failure.unavailable("AndroidManifest.xml") }
+        let raw = if let tool, validated { (try? await Runner().run(Command(tool, ["dump","badging",url.path]), timeout: 8)) ?? "" } else { "" }
+        var apk = APK(url: url, size: stamp.size, metadata: raw)
+        apk.modified = stamp.modified == .distantPast ? nil : stamp.modified
+        apk.added = stamp.added
+        if let tool, apk.package != nil {
+            let cmd = Command(tool, ["dump","xmltree",url.path,"--file","AndroidManifest.xml"])
+            if let data = try? await Runner().bytes(cmd,timeout:8,limit:2097153), data.count <= 2097152 {
+                apk.inspectManifest(String(decoding:data,as:UTF8.self))
+            }
+        }
+        if apk.abi != nil, let archive {
+            apk.inspectLibraries(archive.members.lazy.map(\.name).filter { $0.hasSuffix(".so") }.joined(separator:"\n"))
+        }
+        if let archive {
+            for name in APK.iconCandidates(raw, members:archive.members.lazy.map(\.name)) {
+                guard let bytes = try? archive.read(name,limit:524288), thumbnail(bytes,104) != nil else { continue }
+                apk.icon = bytes
+                break
+            }
+        }
+        if apk.icon == nil, let archive, let tool,validated {
+            let artwork=LauncherArtwork(archive:archive,tool:tool)
+            for xml in LauncherArtwork.candidates(raw,members:archive.members.lazy.map(\.name)) {
+                try Task.checkCancellation()
+                if let image=try? await artwork.render(xml) { apk.icon=image; break }
+            }
+        }
+        try Task.checkCancellation()
+        return apk
+    }
     public func scan(_ folder: URL, tool: String?, engine: Engine? = nil, force: Bool = false,
                      checkInstalled:Bool=false, changedInstance:String?=nil, cachedOnly:Bool=false,
                      progress:(@Sendable ([APK]) async -> Void)?=nil) async throws -> [APK] {
@@ -155,36 +206,7 @@ public actor Scanner {
         if !next.isEmpty && !pending.isEmpty { await progress?(next.values.map(\.file)) }
         for (url,stamp) in pending {
             try Task.checkCancellation()
-            let archive = try? Archive(url)
-            let validated = (try? archive?.read("AndroidManifest.xml",limit:4194304)) != nil
-            let raw = if let tool, validated { (try? await Runner().run(Command(tool, ["dump","badging",url.path]), timeout: 8)) ?? "" } else { "" }
-            var apk = APK(url: url, size: stamp.size, metadata: raw)
-            apk.modified = stamp.modified == .distantPast ? nil : stamp.modified
-            apk.added = stamp.added
-            if let tool, apk.package != nil {
-                let cmd = Command(tool, ["dump","xmltree",url.path,"--file","AndroidManifest.xml"])
-                if let data = try? await Runner().bytes(cmd,timeout:8,limit:2097153), data.count <= 2097152 {
-                    apk.inspectManifest(String(decoding:data,as:UTF8.self))
-                }
-            }
-            if apk.abi != nil, let archive {
-                apk.inspectLibraries(archive.members.lazy.map(\.name).filter { $0.hasSuffix(".so") }.joined(separator:"\n"))
-            }
-            if let archive {
-                for name in APK.iconCandidates(raw, members:archive.members.lazy.map(\.name)) {
-                    guard let bytes = try? archive.read(name,limit:524288), thumbnail(bytes,104) != nil else { continue }
-                    apk.icon = bytes
-                    break
-                }
-            }
-            if apk.icon == nil, let archive, let tool,validated {
-                let artwork=LauncherArtwork(archive:archive,tool:tool)
-                for xml in LauncherArtwork.candidates(raw,members:archive.members.lazy.map(\.name)) {
-                    try Task.checkCancellation()
-                    if let image=try? await artwork.render(xml) { apk.icon=image; break }
-                }
-            }
-            try Task.checkCancellation()
+            let apk = try await parse(url,stamp:stamp,strict:false)
             next[url]=Entry(stamp:stamp,file:apk)
             if next.count==1 || next.count%5==0 { await progress?(next.values.map(\.file)) }
         }

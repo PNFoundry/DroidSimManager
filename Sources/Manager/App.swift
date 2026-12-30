@@ -40,7 +40,7 @@ import UniformTypeIdentifiers
 @main struct PN: App {
     @NSApplicationDelegateAdaptor(Delegate.self) var delegate
     var body: some Scene {
-        Window("PN: DroidSim Manager [BETA]", id:"pn") {
+        Window(ProductInfo.title, id:"pn") {
             Root(m:delegate.model)
                 .safeAreaInset(edge:.top) {
                     if Bundle.main.bundleURL.path.hasPrefix("/Volumes/"),
@@ -59,11 +59,7 @@ import UniformTypeIdentifiers
         .commands {
             CommandGroup(replacing:.appInfo) {
                 Button(tr("About PN: DroidSim Manager","О программе PN: DroidSim Manager")) {
-                    NSApp.orderFrontStandardAboutPanel(options:[
-                        .applicationName:"PN: DroidSim Manager [BETA]",
-                        .applicationVersion:Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "0.5.9",
-                        .version:Bundle.main.object(forInfoDictionaryKey:"CFBundleVersion") as? String ?? "19"
-                    ])
+                    AboutPanel.shared.show()
                 }
                 Button(tr("Releases on GitHub…","История версий на GitHub…")) {
                     NSWorkspace.shared.open(URL(string:"https://github.com/PNFoundry/DroidSimManager/releases")!)
@@ -74,11 +70,14 @@ import UniformTypeIdentifiers
                 Button(tr("Test Mac browser","Проверить браузер Mac")) { delegate.model.page = "browser" }
             }
             CommandGroup(after:.newItem) {
+                Button(tr("Open APK…","Открыть APK…")) {
+                    delegate.model.chooseAPK()
+                }.keyboardShortcut("o")
                 Button(tr("Inspect APK…","Исследовать APK…")) {
                     guard !delegate.model.setupRunning,!delegate.model.servicing else { return }
                     delegate.model.page = "inspector"
                     delegate.model.inspector.choose()
-                }.keyboardShortcut("o")
+                }.keyboardShortcut("o",modifiers:[.command,.shift])
             }
         }
     }
@@ -136,14 +135,14 @@ struct Root: View {
     var body: some View {
         NavigationSplitView(columnVisibility:$columns) {
             List(selection:$m.page) {
-                Label(catalog,systemImage:"square.grid.2x2").tag("catalog")
-                Label(mediaTitle,systemImage:"internaldrive").tag("media")
-                Label("APK Inspector",systemImage:"doc.text.magnifyingglass").tag("inspector")
-                Label(historyTitle,systemImage:"clock.arrow.circlepath").tag("history")
-                Label(toolsTitle,systemImage:"wrench.and.screwdriver").tag("tools")
-                Label(matrixTitle,systemImage:"chart.bar.xaxis").tag("matrix")
-                Label(m.agent.sidebar,systemImage:"point.3.connected.trianglepath.dotted").tag("mcp")
-                Label(feedbackTitle,systemImage:"bubble.left.and.bubble.right").tag("feedback")
+                SidebarDestination("catalog",catalog,"square.grid.2x2").tag("catalog")
+                SidebarDestination("media",mediaTitle,"internaldrive").tag("media")
+                SidebarDestination("inspector","APK Inspector","doc.text.magnifyingglass").tag("inspector")
+                SidebarDestination("history",historyTitle,"clock.arrow.circlepath").tag("history")
+                SidebarDestination("tools",toolsTitle,"wrench.and.screwdriver").tag("tools")
+                SidebarDestination("matrix",matrixTitle,"chart.bar.xaxis").tag("matrix")
+                SidebarDestination("mcp",m.agent.sidebar,"point.3.connected.trianglepath.dotted").tag("mcp")
+                SidebarDestination("feedback",feedbackTitle,"bubble.left.and.bubble.right").tag("feedback")
                 if !m.sessions.isEmpty {
                     Section(tr("Sessions","Сеансы")) {
                         ForEach(m.sessions) { s in
@@ -184,7 +183,7 @@ struct Root: View {
                         Image(systemName:"square.stack.3d.up.fill").font(.title2).foregroundStyle(.indigo)
                         VStack(alignment:.leading) {
                             BetaName(name:"PN: DroidSim").font(.callout)
-                            Text("v0.5.9").font(.caption).foregroundStyle(.secondary)
+                            Text("v"+ProductInfo.version).font(.caption).foregroundStyle(.secondary)
                         }
                         Spacer()
                     }
@@ -207,7 +206,7 @@ struct Root: View {
                     else if m.page == "mcp" { AgentPanel(model:m, access:m.agent) }
                     else if m.page == "feedback" { FeedbackView() }
                     else if m.page == "tools" { Dependencies(m:m) }
-                    else if m.page == "inspector" { InspectorView(model:m.inspector) }
+                    else if m.page == "inspector" { InspectorView(model:m.inspector,m:m) }
                     else if m.page == "history" {
                         HistoryView(history:m.history,active:m.sessions.filter { $0.phase.active },names:m.instanceNames) {
                             columns = .all
@@ -230,9 +229,21 @@ struct Root: View {
         .onChange(of:m.page) { _,page in
             if page == "history" || m.sessions.contains(where:{ $0.id == page }) { columns = .all }
         }
-        .preferredColorScheme(theme=="dark" ? .dark : theme=="light" ? .light : nil)
-        .onOpenURL { url in
-            if url.isFileURL, url.pathExtension.lowercased()=="apk" { m.inspect(url) }
+        // Resolve System explicitly. Returning a nil preference after a forced
+        // appearance can leave the split view and its text in different schemes.
+        .preferredColorScheme(theme=="system" ? (m.dark ? .dark : .light) : (theme=="dark" ? .dark : .light))
+        .sheet(item:$m.incoming,onDismiss:{
+            if let file=m.afterChooser {
+                m.afterChooser=nil
+                m.launchOptions=file
+            }
+        }) { item in APKActions(m:m,item:item) }
+        .onReceive(NotificationCenter.default.publisher(for:NSApplication.didBecomeActiveNotification)) { _ in
+            if !m.components.isEmpty { m.validateEnvironment() }
+        }
+        .onOpenURL { url in m.receive(url) }
+        .onChange(of:m.canContinueAPK) { _,ready in
+            if ready, m.page=="tools", let url=m.awaitingTools { m.receive(url,preferred:"launch") }
         }
         .task {
 #if PN_HISTORY_TEST
@@ -307,6 +318,7 @@ struct Library: View {
                 if m.scanning || m.checking { ProgressView().controlSize(.small) }
                 Spacer()
                 if m.folder != nil {
+                    Button(action:m.chooseAPK) { Label(tr("Open APK…","Открыть APK…"),systemImage:"shippingbox") }
                     Button(action:m.choose) { Label(choose,systemImage:"folder") }
                     Button { m.refresh() } label: { Image(systemName:"arrow.clockwise") }
                         .help(refresh).keyboardShortcut("r")
@@ -343,22 +355,17 @@ struct Library: View {
                     }
                     .padding(.trailing,NSScroller.scrollerWidth(for:.regular,scrollerStyle:.legacy) + 3)
                     .background(CatalogScroller().allowsHitTesting(false))
-                    if visible.isEmpty && !m.scanning {
-                        ContentUnavailableView(query.isEmpty ? tr("Drop APK files here","Перетащите APK сюда") : tr("No results","Ничего не найдено"),systemImage:"shippingbox")
-                    }
                 }.scrollIndicators(.visible).scrollBounceBehavior(.basedOnSize)
                 .frame(maxWidth:.infinity,maxHeight:.infinity)
+                .overlay {
+                    if visible.isEmpty && !m.scanning {
+                        if query.isEmpty { FirstSteps(m:m) }
+                        else { ContentUnavailableView(tr("No results","Ничего не найдено"),systemImage:"shippingbox") }
+                    }
+                }
                 .contentShape(Rectangle())
             } else {
-                Spacer()
-                VStack(spacing:16) {
-                    Image(systemName:"folder.badge.plus").font(.system(size:52,weight:.light)).foregroundStyle(.indigo)
-                    Text(tr("Choose your APK folder","Выберите папку с APK")).font(.title2.bold())
-                    Text(tr("Files stay on this Mac. Only launch APKs you trust.","Файлы остаются на Mac. Запускайте только доверенные APK."))
-                        .foregroundStyle(.secondary)
-                    Button(choose,action:m.choose).controlSize(.large).buttonStyle(.borderedProminent)
-                }.frame(maxWidth:.infinity)
-                Spacer()
+                FirstSteps(m:m)
             }
             Divider()
             HStack {
@@ -370,7 +377,7 @@ struct Library: View {
         }.padding(24)
         .onAppear { if sort==2 { sort=0 } }
         .overlay { if target { RoundedRectangle(cornerRadius:10).stroke(.indigo,lineWidth:3) } }
-        .dropDestination(for:URL.self) { urls,_ in m.add(urls); return true } isTargeted: { target = $0 }
+        .dropDestination(for:URL.self) { urls,_ in m.dropAPKs(urls) } isTargeted: { target = $0 }
     }
     private func dates(_ file:APK) -> Text {
         guard sort==4 || sort==5 else { return Text("") }

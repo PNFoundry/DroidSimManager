@@ -118,6 +118,10 @@ struct ObservationEntry:Identifiable,Codable {
             entries=next;problem=nil;return true
         } catch {problem=error.localizedDescription;return false}
     }
+    func clearJournal() throws {
+        guard commit([]) else { throw PackageFailure.changed }
+        store.removeObject(forKey:key)
+    }
     // A run has a single technical record, independent of any later functional verdict.
     func recordAgentRuns(_ attempts:[Attempt]) {
         var known=Set(entries.filter(\.agent).map(\.run))
@@ -167,7 +171,8 @@ struct ObservationEntry:Identifiable,Codable {
 }
 
 private struct RatingChip:LayoutValueKey { static let defaultValue=false }
-private struct StatusFlow:Layout {
+struct LeadingFlow:Layout {
+    var spacing:CGFloat=14
     private func layout(_ width:CGFloat,_ views:Subviews)->([CGRect],CGSize) {
         var x:CGFloat=0,y:CGFloat=0,height:CGFloat=0,used:CGFloat=0
         var boxes=[CGRect]()
@@ -177,7 +182,7 @@ private struct StatusFlow:Layout {
             if view[RatingChip.self],width-x>=245 {w=min(w,width-x)}
             if x>0 && x+w>width {x=0;y+=height+4;height=0}
             let rect=CGRect(x:x,y:y,width:w,height:ideal.height)
-            boxes.append(rect);height=max(height,ideal.height);used=max(used,rect.maxX);x+=w+14
+            boxes.append(rect);height=max(height,ideal.height);used=max(used,rect.maxX);x+=w+spacing
         }
         return (boxes,CGSize(width:used,height:y+height))
     }
@@ -197,7 +202,7 @@ struct CatalogStatus:View {
     var body:some View {
         let latest=Reviews.shared.latest(file)
         if report.successes+report.failures>0 || latest != nil {
-            StatusFlow {
+            LeadingFlow {
                 if report.successes>0 {
                     Label(tr("Clean exits","Штатные завершения")+" · "+String(report.successes),systemImage:"checkmark.circle").foregroundStyle(.green)
                 }

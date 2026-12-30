@@ -195,3 +195,112 @@ func realPrivateCycle() async throws {
     #expect(scoped.adb==tools.adb)
     #expect(scoped.locations(home:home.path,bins:[bin.path])["ADB"]?.count==1)
 }
+
+@Test func systemInstallationReceiptAndChangedPackage() throws {
+    let (home,store,tools)=try layout()
+    defer { try? fm.removeItem(at:home) }
+    let db=UserDefaults(suiteName:UUID().uuidString)!
+    let ledger=PackageLedger(db)
+    #expect(throws:PackageFailure.occupied) { try store.installationTarget(.adb,tools:tools,cliVersion:nil) }
+    let adb=try #require(store.installed(tools).first{$0.step == .adb})
+    let parked=home.appendingPathComponent("parked")
+    try fm.moveItem(at:adb.location,to:parked)
+    let target=try #require(try store.installationTarget(.adb,tools:tools,cliVersion:nil))
+    try fm.moveItem(at:parked,to:adb.location)
+    let candidate=try #require(store.receiptCandidate(.adb,target:target))
+    ledger.record(candidate)
+    #expect(store.managedInstallations(ledger)==[candidate])
+    try Data("changed".utf8).write(to:target.appendingPathComponent("adb"),options:.atomic)
+    #expect(store.managedInstallations(ledger).isEmpty)
+    #expect(throws:PackageFailure.changed) { try store.removeOwned([candidate],ledger:ledger) }
+    #expect(store.backups().isEmpty)
+}
+
+@Test func diskReviewOnlyStagesUnchangedRegisteredInstance() throws {
+    let (home,_,_)=try layout()
+    defer { try? fm.removeItem(at:home) }
+    let id="pn-"+String(repeating:"a",count:24)
+    let folder=home.appendingPathComponent(".apksim/run/"+id)
+    let recovery=home.appendingPathComponent("recovery")
+    for dir in [folder,recovery] { try fm.createDirectory(at:dir,withIntermediateDirectories:true,attributes:[.posixPermissions:0o700]) }
+    let file=folder.appendingPathComponent("text")
+    try Data("hello".utf8).write(to:file)
+    try fm.createSymbolicLink(at:folder.appendingPathComponent("outside"),withDestinationURL:home)
+    let first=try DiskUsage(folder)
+    #expect(first.count==1)
+    #expect(try DiskUsage(folder,limit:1).partial)
+    #expect(throws:PackageFailure.unsafe) { try first.stageInstance(in:home,registered:[],recovery:recovery) }
+    try Data("changed file".utf8).write(to:file)
+    #expect(throws:PackageFailure.changed) { try first.stageInstance(in:home,registered:[id],recovery:recovery) }
+    let moved=try DiskUsage(folder).stageInstance(in:home,registered:[id],recovery:recovery)
+    #expect(fm.fileExists(atPath:moved.appendingPathComponent("text").path))
+    #expect(!fm.fileExists(atPath:folder.path))
+}
+
+@Test func wholeEnvironmentRejectsUnknownData() throws {
+    let root=URL(fileURLWithPath:"/private/tmp/"+UUID().uuidString)
+    let home=root.appendingPathComponent(".pn-droidsim-123456abcdef")
+    let fm=FileManager.default
+    try fm.createDirectory(at:home,withIntermediateDirectories:true)
+    defer { try? fm.removeItem(at:root) }
+    let store=PackageStore(home:home)
+    let ledger=PackageLedger(UserDefaults(suiteName:UUID().uuidString)!)
+    #expect(store.permitsWholeEnvironment(ledger:ledger,instances:[]))
+    try fm.createDirectory(at:home.appendingPathComponent(".apksim/run/unknown"),withIntermediateDirectories:true)
+    #expect(!store.permitsWholeEnvironment(ledger:ledger,instances:[]))
+    #expect(!PackageStore(home:root).permitsWholeEnvironment(ledger:ledger,instances:[]))
+}
+
+@Test func separateInventoriesRespectReceiptsAndMissingTools() throws {
+    let (a,first,tools)=try layout()
+    defer { try? fm.removeItem(at:a) }
+    let (b,second,_)=try layout()
+    defer { try? fm.removeItem(at:b) }
+    let ledger=PackageLedger(UserDefaults(suiteName:UUID().uuidString)!)
+    let pack=try #require(first.installed(tools).first)
+    ledger.record(pack)
+    #expect(first.inventory().count==3)
+    #expect(second.inventory().count==3)
+    #expect(second.managedInstallations(ledger).isEmpty)
+    #expect(throws:PackageFailure.self) { try second.removeOwned([pack],ledger:ledger) }
+    try fm.removeItem(at:a.appendingPathComponent("Library/Android/sdk"))
+    #expect(first.inventory()==[pack])
+    try fm.removeItem(at:a)
+    #expect(first.inventory().isEmpty)
+    #expect(second.inventory().count==3)
+}
+
+@Test func repairOnlyTheReviewedEnvironmentRoot() throws {
+    let base=URL(fileURLWithPath:"/private/tmp/"+UUID().uuidString)
+    let home=base.appendingPathComponent(".pn-droidsim-0123456789ab")
+    try fm.createDirectory(at:home,withIntermediateDirectories:true)
+    defer {try? fm.removeItem(at:base)}
+    func mode(_ url:URL)throws->Int {
+        let attributes=try fm.attributesOfItem(atPath:url.path)
+        return try #require(attributes[.posixPermissions] as? NSNumber).intValue
+    }
+    let child=home.appendingPathComponent("keep")
+    try Data("fixture".utf8).write(to:child)
+    let before=try mode(child)
+    try fm.setAttributes([.posixPermissions:0o755],ofItemAtPath:home.path)
+    let repair=try #require(EnvironmentRepair(path:home.path))
+    #expect(try mode(home)==0o755)
+    try repair.apply()
+    #expect(try mode(home)==0o700)
+    #expect(try mode(child)==before)
+    #expect(EnvironmentRepair(path:home.path)==nil)
+    try fm.setAttributes([.posixPermissions:0o775],ofItemAtPath:home.path)
+    #expect(EnvironmentRepair(path:home.path)==nil)
+    try fm.setAttributes([.posixPermissions:0o755],ofItemAtPath:home.path)
+    let moved=base.appendingPathComponent("old")
+    try fm.moveItem(at:home,to:moved)
+    try fm.createSymbolicLink(at:home,withDestinationURL:moved)
+    #expect(EnvironmentRepair(path:home.path)==nil)
+    #expect(throws:PackageFailure.self) {try repair.apply()}
+    try fm.removeItem(at:home)
+    try fm.createDirectory(at:home,withIntermediateDirectories:false)
+    try fm.setAttributes([.posixPermissions:0o755],ofItemAtPath:home.path)
+    #expect(throws:PackageFailure.changed) {try repair.apply()}
+    #expect(try mode(home)==0o755)
+    #expect(try mode(moved)==0o755)
+}

@@ -39,7 +39,6 @@ struct Control: View {
     @LocalState private var query = ""
     @LocalState private var level = ""
     @LocalState private var paused = false
-    @LocalState private var input = "dumpsys activity activities"
     var running: Bool { s.phase == .running }
     var body: some View {
         VStack(alignment:.leading,spacing:16) {
@@ -68,14 +67,20 @@ struct Control: View {
                 Text("·  " + s.profile)
                 if s.mode != .standard { Text(s.mode.title).font(.caption).lineLimit(1).help(s.mode.title) }
                 Spacer()
-                Button { showHost=true } label: { Label("Mac",systemImage:"desktopcomputer") }
-                    .help(tr("Files and input","Файлы и ввод"))
+                Button {
+                    m.storage.opened=nil
+                    m.storage.selected=s.id
+                    m.page="media"
+                } label: { Label(tr("Storage","Хранилище"),systemImage:"internaldrive") }
+                .help(tr("Open instance storage","Открыть хранилище экземпляра"))
                 Button { s.action(["rotate",s.id,"right"]) } label: { Image(systemName:"rotate.right") }
                     .disabled(!running).help(tr("Rotate","Повернуть"))
                 Button {
                     save(s.id+".png",.png) { s.action(["screenshot",s.id,$0.path]) }
                 } label: { Image(systemName:"camera") }.disabled(!running).help(tr("Screenshot","Снимок экрана"))
                 Menu {
+                    Button(tr("One-time text input…","Разовый ввод текста…")) { showHost=true }
+                        .disabled(!running)
                     Button(tr("Open data folder","Открыть папку данных")) { s.action(["path",s.id]) }
                     Button(tr("Copy launch command","Скопировать команду запуска")) {
                         copyText("ANDROID_CLI_APKSIM=1 " + s.command.display)
@@ -140,7 +145,7 @@ struct Control: View {
                 output(s.diagnostic.isEmpty ? s.phase.title : s.diagnostic)
             }
         }.frame(maxWidth:.infinity,maxHeight:.infinity,alignment:.topLeading).padding(20)
-        .sheet(isPresented:$showHost) { HostPanel(session:s,m:m) }
+        .sheet(isPresented:$showHost) { TextInputPanel(session:s) }
         .onChange(of:s.phase) { _,phase in if phase == .running && s.tab == 0 { s.openLogs() } }
         .onAppear { if running && s.tab == 0 { s.openLogs() } }
         .confirmationDialog(tr("Erase this instance’s data permanently?","Безвозвратно стереть данные экземпляра?"),isPresented:$confirm,titleVisibility:.visible) {
@@ -176,19 +181,7 @@ struct Control: View {
             output(text)
         }
     }
-    var adb: some View {
-        VStack(alignment:.leading,spacing:12) {
-            Text(s.adb == nil ? tr("Requires ADB and a verified CLI / apksim version.","Нужны ADB и проверенная версия CLI / apksim.") :
-                    tr("Single commands only","Только отдельные команды") + " · getprop, dumpsys, pm list packages, settings get")
-                .foregroundStyle(.secondary)
-            output(s.console)
-            HStack {
-                TextField("getprop ro.droidsim",text:$input).onSubmit { s.send(input) }
-                if s.connecting { ProgressView().controlSize(.small) }
-                Button(tr("Send","Выполнить")) { s.send(input) }
-            }.disabled(s.connecting || s.endpoint == nil || !running)
-        }
-    }
+    var adb: some View { ADBConsole(session:s) }
     func output(_ text:String) -> some View {
         // A log must never contribute its document size to the split view.
         GeometryReader { area in
@@ -199,7 +192,7 @@ struct Control: View {
     }
 }
 
-private struct SessionOutput: NSViewRepresentable {
+struct SessionOutput: NSViewRepresentable {
     let text: String
     let follow: Bool
 
@@ -279,11 +272,11 @@ extension LaunchIssue {
             return tr("Android screens did not finish in time, even though the process exited. Reopen the app and check that changes were saved.",
                       "Процесс завершился, но экраны Android не успели закрыться. Откройте приложение снова и проверьте сохранность изменений.")
         case .share:
-            return tr("Android could not open the share menu. Save locally if possible and export via Mac → Download.",
-                      "Нет обработчика меню «Поделиться». Если приложение позволяет, сохраните файл в Download и экспортируйте через кнопку Mac.")
+            return tr("Android could not open the share menu. Save locally if possible and export via Storage → Download.",
+                      "Нет обработчика меню «Поделиться». Если приложение позволяет, сохраните файл в Download и экспортируйте через «Хранилище».")
         case .document:
-            return tr("Android file picker unavailable. Transfer the file via Mac and select it from Download if the app has its own file browser.",
-                      "Системный выбор файла недоступен. Передайте файл через кнопку Mac и откройте из Download, если у приложения есть свой проводник.")
+            return tr("Android file picker unavailable. Transfer the file via Storage and select it from Download if the app has its own file browser.",
+                      "Системный выбор файла недоступен. Передайте файл через «Хранилище» и откройте из Download, если у приложения есть свой проводник.")
         case .settings:
             return tr("This Android settings screen is unavailable. Skip that permission if optional, or test on a full Android device.",
                       "Этот экран настроек Android недоступен. Пропустите необязательное разрешение или проверьте действие на Android-устройстве.")

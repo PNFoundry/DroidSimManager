@@ -13,12 +13,18 @@ struct Component: Identifiable {
 #if PN_HISTORY_TEST
     var testInstall=false
     var testConfirm=false
+    var testCleanup:CleanupMode?
 #endif
     let storage=StorageModel()
     var focusReview:UUID?
     var page: String? = "catalog"
     let agent = AgentAccess()
     var launchOptions: APK?
+    var afterChooser:APK?
+    var incoming:IncomingAPK?
+    var awaitingTools:URL?
+    var canContinueAPK:Bool { engine != nil && !checking && !setupRunning && !servicing && !closing && !storage.busy }
+
 #if PN_HISTORY_TEST || PN_UI_TEST || PN_AGENT_TEST
     var instances = InstanceLibrary(defaults:UserDefaults(suiteName:"pn.test."+UUID().uuidString)!)
 #else
@@ -63,10 +69,38 @@ struct Component: Identifiable {
     private var scanTask: Task<Void,Never>?
     private var pendingChecks=Set<String>()
 
+    private var verifiedFiles:[String:String]?
+    private func fingerprint()->[String:String] {
+        let paths=[tools.cli,tools.pack,tools.adb,tools.aapt,tools.toolHome.map{$0+"/.android/bin/android-cli"}]
+        var result=[String:String]()
+        for case let path? in paths where FileManager.default.isExecutableFile(atPath:path) {
+            result[path]=Maintenance.identity(path)
+        }
+        return result
+    }
+    private var availableHome:Bool {
+        guard let root=maintenance.privateHome else {return true}
+        return Maintenance.recognized(root) && FileManager.default.isExecutableFile(atPath:root+"/.android/bin/android-cli")
+    }
+    @discardableResult func validateEnvironment()->Bool {
+        guard !closing,!checking,!servicing,!setupRunning else {return false}
+        guard let verifiedFiles else {return engine != nil}
+        guard tools.toolHome==maintenance.privateHome, availableHome, fingerprint()==verifiedFiles else {
+            scanTask?.cancel();scanning=false
+            engine=nil;bridgeSupported=false;components=[]
+            tools.pack=nil;tools.adb=nil;tools.aapt=nil
+            if !availableHome { tools.cli=nil }
+            progress=tr("Tools changed. Checking components…","Файлы изменились. Проверяем компоненты…")
+            maintenance.reload(self)
+            Task { await check();progress="" }
+            return false
+        }
+        return true
+    }
     func check() async {
         guard !checking else { return }
         checking = true
-        defer { checking=false; maintenance.reload(self); refresh() }
+        defer { verifiedFiles=fingerprint(); checking=false; maintenance.reload(self); refresh() }
         tools = Tools.scoped(maintenance.privateHome)
 #if PN_HISTORY_TEST
         if let root=tools.toolHome { tools.cli=root+"/.android/bin/android-cli"; tools.brew=nil }
@@ -79,8 +113,8 @@ struct Component: Identifiable {
         var failure: String?
         var version: String?
         var simVersion: String?
-        if let home=tools.toolHome, !Maintenance.valid(home) || !FileManager.default.isExecutableFile(atPath:home+"/.android/bin/android-cli") {
-            failure=tr("Private CLI unavailable. Switch back to the system environment.","Отдельная CLI недоступна. Вернитесь в системную среду.")
+        if let home=tools.toolHome, !Maintenance.recognized(home,remember:true) || !FileManager.default.isExecutableFile(atPath:home+"/.android/bin/android-cli") {
+            failure=tr("Manager environment missing or changed. Restore the original folder or switch to system tools.","Среда менеджера удалена или изменена. Верните исходную папку из Корзины или переключитесь на системную среду.")
             tools.cli=nil; tools.adb=nil; tools.aapt=nil
         } else if let cli = tools.cli {
             let api = Engine(cli,toolHome:tools.toolHome)
@@ -112,7 +146,7 @@ struct Component: Identifiable {
         if let name=interruptedStep, !setupRunning, components.contains(where:{ $0.id==name && $0.version != nil }) {
             UserDefaults.standard.removeObject(forKey:pendingKey)
         }
-        if engine == nil && page == "catalog" { page = "tools" }
+        if engine == nil && page == "catalog" && folder != nil && incoming == nil { page = "tools" }
     }
     let maintenance=Maintenance()
     var servicing=false
@@ -134,8 +168,12 @@ struct Component: Identifiable {
         page="tools"
     }
     var serviceBlocked:String {
-        tr("Finish active sessions, MCP, inspection or component checks before installing.",
-           "Завершите активные сеансы, MCP, анализ APK или проверку компонентов перед установкой.")
+        let names=sessions.filter{$0.phase.active || $0.resetting}.map{$0.apk.name}
+        if !names.isEmpty { return tr("Stop active sessions · ","Остановите сеансы · ")+names.joined(separator:", ") }
+        if agent.enabled || agent.stopping || agent.preparing { return tr("Revoke MCP access first.","Сначала отзовите доступ MCP.") }
+        if inspector.loading {return tr("Wait for APK inspection.","Дождитесь окончания анализа APK.")}
+        return tr("Stop sessions and MCP and wait for file operations and checks to finish.",
+           "Завершите сеансы и MCP, дождитесь окончания операций с файлами и проверок.")
     }
     private var pendingKey:String { "pn.incomplete."+(tools.toolHome ?? tools.sdkRoot) }
     var interruptedStep:String? { UserDefaults.standard.string(forKey:pendingKey) }
@@ -174,6 +212,7 @@ struct Component: Identifiable {
                 progress=prefix+tr("Checking…","Проверка…")
                 if let bytes=diskSpace(tools),bytes<50_000_000 { throw Failure.unavailable(tr("Disk space","Место на диске")) }
                 try maintenance.validateInstall(step,tools:tools,version:components.first { $0.id=="Android CLI" }?.version)
+                let target=try maintenance.store.installationTarget(step,tools:tools,cliVersion:components.first { $0.id=="Android CLI" }?.version)
                 let commands=step.commands(tools)
                 guard !commands.isEmpty else { throw Failure.unavailable(step.id) }
                 if step == .adb || step == .build {
@@ -201,7 +240,7 @@ struct Component: Identifiable {
                       replacing == nil || maintenance.store.installed(tools).contains(where: { $0.original==replacing?.original }) else {
                     throw Failure.unavailable(step.id)
                 }
-                maintenance.recordInstall(step,tools:tools)
+                maintenance.recordInstall(step,target:target,tools:tools)
                 UserDefaults.standard.removeObject(forKey:pendingKey)
             }
             guard plan.allSatisfy({ step in components.contains { $0.id==step.id && $0.version != nil } }) else {
@@ -234,6 +273,7 @@ struct Component: Identifiable {
     }
     func refresh(_ force: Bool = true, changedInstance:String?=nil, rebuild:Bool=false) {
         guard !closing,!servicing,!setupRunning, let folder, force || !scanning else { return }
+        if engine != nil && !validateEnvironment() { return }
         if let changedInstance {
             if scanning { pendingChecks.insert(changedInstance); return }
         } else if force { pendingChecks.removeAll() }
@@ -287,6 +327,7 @@ struct Component: Identifiable {
     }
     func launch(_ file: APK, mode: LaunchMode = .standard, activity: String? = nil, host: HostOptions? = nil, profileOverride: String? = nil) {
         guard !storage.busy,!servicing,!setupRunning,!checking else { return }
+        guard validateEnvironment() else {page="tools";return}
         guard file.hasActivities != false else {
             notice = tr("This APK declares no Activity. Choose a build with a launchable screen.",
                         "В APK нет Activity. Выберите сборку с экраном для запуска.")
@@ -319,6 +360,11 @@ struct Component: Identifiable {
             }
         }
         let s = Session(file,engine,selectedProfile,bridgeSupported ? tools.adb : nil,mode,activity,history,versions)
+        s.validateStart = { [weak self] in
+            guard let self, self.validateEnvironment(), self.engine != nil,
+                  self.tools.toolHome==engine.toolHome else { self?.page="tools";return false }
+            return true
+        }
         s.host = host ?? HostOptions.load(file.instance)
         s.host.save(file.instance)
         storage.register(s)
@@ -376,6 +422,8 @@ struct Component: Identifiable {
     var endpoint: Bridge?
     var connecting = false
     var console = ""
+    var adbLine=""
+    var commands=CommandHistory()
     var tab = 0
     let mode: LaunchMode
     let activity: String?
@@ -529,8 +577,9 @@ struct Component: Identifiable {
         self.profile = profile
         self.adb = adb
     }
+    var validateStart:()->Bool = { true }
     func start() {
-        guard !closing, !phase.active, !resetting else { return }
+        guard !closing, !phase.active, !resetting, validateStart() else { return }
         displaySize=nil
         displayMessage=nil
         forcedStop=false
@@ -542,7 +591,7 @@ struct Component: Identifiable {
         userStop = false
         diagnostic = ""
         error = nil
-        console = ""
+        console = "";adbLine="";commands=CommandHistory()
         tab = 0
         log = LogBuffer()
         let launchSettings = host
@@ -749,14 +798,33 @@ struct Component: Identifiable {
         }
     }
     func send(_ line: String) {
-        guard let endpoint, let server, !connecting, phase == .running else { return }
-        connecting = true
+        guard let endpoint, let server, !connecting, phase == .running, !line.trimmingCharacters(in:.whitespaces).isEmpty else { return }
+        do { _ = try endpoint.shell(line) }
+        catch {
+            self.error=tr("Command blocked. Use one of the listed commands without adb shell or pipes.",
+                          "Команда заблокирована. Введите одну из указанных команд без adb shell и конвейеров.")
+            return
+        }
+        commands.append(line)
+        connecting=true
         adbTask = Task {
             defer { connecting = false }
+            let result:String
             do {
                 let reply = try await endpoint.send(line,server)
-                console = String((console + "\n$ " + line + "\n" + reply).suffix(64000))
-            } catch { if !Task.isCancelled { self.error = error.localizedDescription } }
+                guard !Task.isCancelled else {return}
+                if reply.lowercased().hasPrefix("unknown command") || reply.lowercased().hasPrefix("unsupported command") {
+                    result=tr("Unsupported command","Команда не поддерживается")+" · "+reply
+                } else if reply.lowercased().hasPrefix("error:") {
+                    result=reply
+                } else {
+                    result=reply.isEmpty ? tr("Completed without output","Выполнено без вывода"):reply
+                    if adbLine==line { adbLine="" }
+                }
+            } catch Failure.timeout(_) {
+                result=tr("ADB timed out","Превышено время ожидания ADB")
+            } catch { result=error.localizedDescription }
+            if !Task.isCancelled { console=String((console+"\n$ "+line+"\n"+result+"\n").suffix(64000)) }
         }
     }
     func action(_ args: [String], reset: Bool = false) {

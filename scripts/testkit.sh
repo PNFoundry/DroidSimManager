@@ -4,7 +4,7 @@ cd "$(dirname "$0")/.."
 variants="$(PN_COMPARE=1 scripts/fixture.sh)"
 scripts/media-fixture.sh
 scripts/host-fixture.sh
-kit="PN-DroidSim-0.5.9-TestKit"
+kit="PN-DroidSim-0.5.13-TestKit"
 stage="$(mktemp -d .build/testkit.XXXXXX)"
 mkdir -p "$stage/$kit/APK" "$stage/$kit/Media/Alarms" "$stage/$kit/Negative"
 cp ".build/sample/PN Тест & Demo.apk" "$stage/$kit/APK/Counter-1.0.apk"
@@ -19,7 +19,7 @@ cp docs/INSTALL.txt "$stage/$kit/"
 for lang in ru en; do
   readme="README.$lang.md"
   if [[ "$lang" == ru ]]; then readme="README.md"; fi
-  sed '/<!-- docs-nav -->/d' "docs/$lang/BETA_0.5.9.md" > "$stage/$kit/$readme"
+  sed '/<!-- docs-nav -->/d' "docs/$lang/BETA_0.5.13.md" > "$stage/$kit/$readme"
   sed '/<!-- docs-nav -->/d' "docs/$lang/BETA_0.5.4.md" > "$stage/$kit/BETA_0.5.4.$lang.md"
 done
 python3 - "$stage/$kit/Media/Alarms/PN-test.wav" <<'PY'

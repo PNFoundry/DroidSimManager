@@ -200,7 +200,7 @@ public struct Attempt: Identifiable, Codable, Sendable {
                     host.denyAll ? "deny-all":"default",host.notify ? "notify":"",host.syncAppearance ? "theme":"",host.fixedSize == true ? "fixed":""]
             .filter { !$0.isEmpty }.joined(separator:" · ")
         summary = [
-            "PN DroidSim Manager 0.5.9 · \(time)",
+            "PN DroidSim Manager 0.5.13 · \(time)",
             "macOS \(os.majorVersion).\(os.minorVersion).\(os.patchVersion) arm64 · " + field(tools),
             "package = \(package) · \(version) · \(apk.size) bytes",
             "minSDK = \(field(apk.minSDK)) · ABI = \(field(apk.abi))",
