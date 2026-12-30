@@ -114,3 +114,23 @@ func inspectNativePlaceholder() async throws {
     let bytes = try await Runner().bytes(c,timeout:3,limit:8,rejectTruncation:false)
     #expect(String(decoding:bytes,as:UTF8.self)=="23456789")
 }
+
+@Test func standaloneAPK() async throws {
+    let dir=FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createDirectory(at:dir,withIntermediateDirectories:false)
+    defer { try? FileManager.default.removeItem(at:dir) }
+    let file=dir.appendingPathComponent("Standalone test.APK")
+    let manifest=dir.appendingPathComponent("AndroidManifest.xml")
+    try Data("fixture".utf8).write(to:manifest)
+    _ = try await Runner().run(Command("/usr/bin/zip",["-qj",file.path,manifest.path]))
+    let scanner=Core.Scanner()
+    let apk=try await scanner.single(file,tool:nil)
+    #expect(apk.url==file)
+    #expect(await scanner.cache.isEmpty)
+    let link=dir.appendingPathComponent("link.apk")
+    try FileManager.default.createSymbolicLink(at:link,withDestinationURL:file)
+    await #expect(throws:Failure.self) { try await scanner.single(link,tool:nil) }
+    try Data("broken".utf8).write(to:file)
+    await #expect(throws:Failure.self) { try await scanner.single(file,tool:nil) }
+    await #expect(throws:Failure.self) { try await scanner.single(manifest,tool:nil) }
+}

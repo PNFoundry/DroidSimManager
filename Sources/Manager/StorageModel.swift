@@ -46,6 +46,16 @@ struct DiskRecord:Identifiable,Codable,Sendable {
         guard let data=store.data(forKey:key(root)) else { return [:] }
         return (try? JSONDecoder().decode([String:DiskRecord].self,from:data)) ?? [:]
     }
+    func registered(_ root:URL)->Set<String> {
+        Set(saved(root).compactMap { key,value in
+            value.id==key && value.first != nil && !value.agent ? key:nil
+        })
+    }
+    func forget(_ id:String,root:URL) {
+        var map=saved(root)
+        map.removeValue(forKey:id)
+        if let data=try? JSONEncoder().encode(map) { store.set(data,forKey:key(root)) }
+    }
     func register(_ session:Session) {
         let root=session.engine.runRoot
         var map=saved(root)

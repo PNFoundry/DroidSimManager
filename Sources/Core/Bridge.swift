@@ -60,3 +60,21 @@ public struct Bridge {
         child.stop()
     }
 }
+
+public struct CommandHistory {
+    private var lines=[String]()
+    private var cursor=0
+    private var current=""
+    public init() {}
+    public mutating func resetCursor() { cursor=lines.count;current="" }
+    public mutating func append(_ line:String) {
+        if lines.last != line { lines.append(line) }
+        if lines.count>100 { lines.removeFirst() }
+        resetCursor()
+    }
+    public mutating func navigate(previous:Bool,draft:String)->String {
+        if cursor==lines.count { current=draft }
+        cursor=min(lines.count,max(0,cursor+(previous ? -1:1)))
+        return cursor==lines.count ? current:lines[cursor]
+    }
+}

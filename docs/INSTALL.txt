@@ -1,22 +1,20 @@
-PN DroidSim Manager 0.5.9 [BETA] · Apple Silicon · macOS 14+
+PN DroidSim Manager 0.5.13 [BETA] · Apple Silicon · macOS 14+
 
 1. Перетащите приложение в «Программы».
 2. У беты локальная подпись без нотарификации Apple. До запуска проверьте источник и контрольную сумму DMG. При предупреждении о повреждении или вредоносном ПО остановитесь. Не отключайте Gatekeeper.
-Попробуйте открыть приложение. Если macOS не удаётся проверить разработчика, выполните следующие шаги.
-   • Откройте  → Системные настройки → Конфиденциальность и безопасность. Прокрутите вниз до раздела Безопасность.
-   • Если в пункте «Разрешить использование приложений, загруженных из» выбран только App Store, для установки из других источников можно выбрать App Store и от подтверждённых разработчиков. Это общая настройка Mac. Она сама по себе не разрешает запуск этой беты.
-   • Попробуйте снова открыть PN DroidSim Manager из «Программ». Вернитесь в раздел Безопасность.
-   • Если появилась кнопка «Всё равно открыть» («Открыть всё равно») именно для PN DroidSim Manager и вы доверяете сборке, нажмите её и подтвердите запуск.
-3. Откройте «Компоненты» → «Найти компоненты». Для отдельного SDK выберите «Создать отдельную среду», затем «Установить недостающие компоненты». Системные установки защищены от удаления. Запускайте только доверенные тестовые APK. Изоляции полноценной ВМ нет.
+   • Откройте PN DroidSim Manager из «Программ». Если Apple не удалось подтвердить безопасность приложения, в первом предупреждении нажмите «Готово».
+   • Откройте  → Системные настройки → Конфиденциальность и безопасность и прокрутите до раздела Безопасность.
+   • Если вы проверили сборку и доверяете ей, нажмите «Всё равно открыть» рядом с названием PN DroidSim Manager.
+   • В появившемся диалоге ещё раз нажмите «Всё равно открыть». Если macOS запросит пароль, введите его в системном окне.
+3. Откройте «Компоненты» → «Найти компоненты». Для отдельного SDK выберите «Создать отдельную среду», затем «Установить недостающие компоненты». Установленные ранее системные пакеты защищены. Запускайте только доверенные тестовые APK. Изоляции полноценной ВМ нет.
 
 1. Drag the app to Applications.
 2. This beta is ad hoc signed and has no Apple notarization. Verify the source and DMG checksum before launch. Stop if macOS reports damage or malware. Keep Gatekeeper enabled.
-Try opening it. If macOS cannot verify the developer, follow these steps.
+   • Open PN DroidSim Manager from Applications. If Apple cannot verify the app, click Done in the first alert.
    • Open  → System Settings → Privacy & Security and scroll down to Security.
-   • If Allow applications from is set to App Store only, you can select App Store and identified developers to allow other sources. This Mac-wide setting does not by itself approve this beta.
-   • Try opening PN DroidSim Manager from Applications again. Return to Security.
-   • If Open Anyway appears specifically for PN DroidSim Manager and you trust this build, click it and confirm.
-3. Open Dependencies → Find components. For a separate SDK choose Create separate environment, then Install missing components. System installations are protected from removal. Use trusted test APKs only. There is no full VM isolation.
+   • If you have verified and trust this build, click Open Anyway next to PN DroidSim Manager.
+   • Click Open Anyway again in the confirmation dialog. If macOS requests a password, enter it in the system prompt.
+3. Open Dependencies → Find components. For a separate SDK choose Create separate environment, then Install missing components. Existing system packages stay protected. Use trusted test APKs only. There is no full VM isolation.
 
 MCP · Если вы подключали старую сборку, укажите в клиенте путь к установленному помощнику и перезапустите клиент.
 MCP · If upgrading from a versioned app bundle, set this installed helper path and restart your client.

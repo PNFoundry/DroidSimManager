@@ -12,7 +12,7 @@ class Client:
     def __init__(self):
         self.p=subprocess.Popen([binary/"DroidSimMCP"],stdin=subprocess.PIPE,stdout=subprocess.PIPE)
         self.n=0
-        assert self.rpc("initialize",protocolVersion="2025-11-25",capabilities={},clientInfo={"name":"local-smoke","version":"1"})["serverInfo"]["version"]=="0.5.9"
+        assert self.rpc("initialize",protocolVersion="2025-11-25",capabilities={},clientInfo={"name":"local-smoke","version":"1"})["serverInfo"]["version"]=="0.5.13"
         self.rpc("notifications/initialized")
         tools=self.rpc("tools/list")["tools"]
         print("tools",len(tools),flush=True)

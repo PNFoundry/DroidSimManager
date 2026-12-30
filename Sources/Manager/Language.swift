@@ -56,7 +56,7 @@ struct BetaName:View {
     var body:some View {
         HStack(spacing:4) {
             Text(name)
-            Text("[BETA]").foregroundStyle(Color(red:0.95,green:0.14,blue:0.16))
+            if ProductInfo.beta { Text("[BETA]").foregroundStyle(Color(red:0.95,green:0.14,blue:0.16)) }
         }.fontWeight(.semibold).lineLimit(1).minimumScaleFactor(0.68)
     }
 }

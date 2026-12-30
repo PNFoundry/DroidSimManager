@@ -15,11 +15,13 @@ There is no shared folder or automatic file import. Explicit manual transfers ca
 The local instance registry retains package, instance, version, name, profile and dates separately from launch history. User and MCP observations persist in Application Support/dev.pn.droidsim.manager/observations.json. Clearing launch reports does not erase them. Owner notes can be removed individually. MCP rows are read-only to the operator. With history enabled, eligible MCP attempts, including those still in the previous local history, are recorded once per run. Turn off history before testing to avoid new persistent MCP observations. The automatic manual-session check only pings the control channel. Check window and MCP probes parse a bounded view snapshot locally, retaining only probe status in the report. Raw view contents may still be requested separately by a client with control permission. Do not include personal data. CSV and JSON exports contain notes and launch conditions.
 
 <!-- section: tool-environments-in-0-5-4 -->
-## Tool environments in 0.5.4
+## Tool environments in 0.5.13
+
+Manage data shows packages in both environments. Backups stay in the environment of the original package. Switch to system tools and review the folder in Finder before confirming removal of the entire manager environment.
 
 Existing tools, Homebrew and the shared CLI launcher have no removal action. Private toolchains use a per-user ~/.pn-droidsim-… folder. Preferences hold the environment identifier and installation receipts keyed by path, device, inode and executable metadata. Receipts are local evidence, not cryptographic signatures or protection from code running as the same user. A package can still be used by another process if someone has configured that path manually. Close other users of these paths before removal. A separate environment does not sandbox Android code.
 
-Removal moves the entire package directory into the private environment’s Library/Application Support/dev.pn.droidsim.manager/Removed. Emptying backups is separate. Errors and interruptions may leave partial downloads or retained backups. Do not delete the environment folder to reset the interface. It also contains Android data. MCP clients cannot request installation or maintenance.
+Removal moves the entire package directory into the package’s environment under Library/Application Support/dev.pn.droidsim.manager/Removed. Emptying backups is separate. Errors and interruptions may leave partial downloads or retained backups. Do not delete the environment folder to reset the interface. It also contains Android data. MCP clients cannot request installation or maintenance.
 
 Run only trusted Android development builds. A native host process may access host resources. Instance names separate data directories but provide no VM security boundary. Do not rely on Android permission prompts. Logs and exports can contain secrets. The frontend has no telemetry, upload service, or credential store. Child tools and launched apps can have independent network behavior.
 

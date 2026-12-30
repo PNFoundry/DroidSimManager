@@ -3,9 +3,9 @@
 **English** · [Русский](../ru/KNOWN_LIMITATIONS.md) · [Contents](README.md) · [Project home](../../README.md) <!-- docs-nav -->
 
 <!-- section: 0-5-4 -->
-## 0.5.4
+## Tool environments
 
-The private environment uses an existing Android CLI launcher. It does not sandbox Android code. Other apps may still use the same path if configured explicitly. Inventory covers standard Homebrew, configured SDK and CLI layouts. Alternative SDK versions are shown without executing each of them. Removal is limited to active recognized packages in the private environment with matching local installation records. Changing files manually can invalidate an installation record. Backup storage consumes space until disposed of. A failed transfer or incomplete download may require manual review. External tools, shared CLI bootstrap files and Android app data have no package deletion action. A missing registry cannot be reconstructed from modification dates.
+The private environment uses an existing Android CLI launcher. It does not sandbox Android code. Other apps may still use the same path if configured explicitly. Inventory covers standard Homebrew, configured SDK and CLI layouts. Alternative SDK versions are shown without executing each of them. Removal is limited to recognized packages at standard paths with matching installation records in either environment. Changing files manually can invalidate an installation record. Backup storage consumes space until disposed of. A failed transfer or incomplete download may require manual review. External tools, shared CLI bootstrap files and Android app data have no package deletion action. A missing registry cannot be reconstructed from modification dates.
 
 <!-- section: 0-5-3 -->
 ## 0.5.3
@@ -37,7 +37,7 @@ Only attempts entering the session worker are recorded when they finish. Preflig
 
 - aapt2 text output is version-sensitive. XML is reconstructed, may contain numeric references and omits original source formatting. Highlighting truncates long display lines after 8192 characters. Copy and save use the full reconstructed text. Link entries show VIEW declarations without network verification. apkanalyzer was unavailable. Signing verification requires lib/apksigner.jar next to aapt2 and the standard Android Studio JBR path. Tool failures or missing tools can leave fields unknown.
 - The archive limit is 1 GiB, with up to 50,000 entries, a 16 MiB central directory, 512 MiB per member and 3 GiB declared total. A member larger than 1 MiB and over 250 times its packed size is refused. Manifest limit 4 MiB, resources.arsc 64 MiB, ordinary preview 2 MiB. ZIP64 and encrypted or unusual ZIP formats are unsupported. Limits can exclude legitimate builds. Text and hex previews are excerpts. A failed catalog parse can leave only filename metadata and a path-based identity. Avoid launching if the expected package identity is missing.
-- [Host observations](HOST_INTEGRATION.md) are version-specific. Desktop delivery, physical I/O, file association selection and permission behavior of third-party apps require further verification. Manual one-way text and HTTPS actions do not intercept app requests. A copied file persists in the instance until removed. Shared package data can be seen by another build using that instance.
+- [Host observations](HOST_INTEGRATION.md) are version-specific. Desktop delivery, physical I/O, file association selection and permission behavior of third-party apps require further verification. One-time text input sends text to the focused Android field. A copied file persists in the instance until removed. Shared package data can be seen by another build using that instance.
 
 <!-- section: 0-3-1 -->
 ## 0.3.1

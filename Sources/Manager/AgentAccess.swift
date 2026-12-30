@@ -346,7 +346,7 @@ struct TestPolicy:Equatable {
             guard previous?.phase.active != true else { return AgentReply.failure("Stop this app before changing profile.") }
             guard activeCount<maxActive else { return AgentReply.failure("Active test limit reached. Stop an active instance first.") }
             var scoped=try await materialize(pin,key:key)
-            guard !m.closing,activeCount<maxActive else { discard(scoped.url); throw AgentError.disconnected }
+            guard m.validateEnvironment(),m.engine != nil,!m.closing,activeCount<maxActive else { discard(scoped.url); throw AgentError.disconnected }
             savedLogs[key]=nil
             scoped.named=NamedInstance(id:sessions[key]?.apk.named?.id ?? UUID(),name:"MCP "+key,profile:profile)
             let s=Session(scoped,engine,profile,nil,policy.mode,nil,m.history,m.versions)

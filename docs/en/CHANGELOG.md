@@ -2,6 +2,24 @@
 
 **English** · [Русский](../ru/CHANGELOG.md) · [Contents](README.md) · [Project home](../../README.md) <!-- docs-nav -->
 
+## 0.5.13 · Data management and ADB console
+
+Dependencies groups disk usage, cleanup and uninstall preparation under Manage data. Storage opens the session’s folders. One-time test input is in the ••• menu. The ADB console shows examples, keeps session history and clears successful commands from the field. Arrow keys navigate APK Inspector sections on entry.
+
+Build 25. If the CLI recreated the environment folder with mode 0755, confirm the change to 0700 when switching. Only the root directory permissions change. Packages without a matching receipt remain protected.
+
+## 0.5.12 · Disk space management
+
+Question marks explain eight sidebar destinations. Dependencies → Maintenance shows disk usage, large files and uninstall preparation. Manager tracks new standard system SDK and apksim package installations. Existing and unverified packages stay protected.
+
+## 0.5.11 · First launch and About
+
+Opening an APK through Finder offers launch, catalog import or inspection. For a single file Scanner reads only the selected APK. The saved preference orders buttons. Launch after setup requires confirmation. Window appearance inherits from macOS on reset. About reads version, build and channel from Info.plist.
+
+## 0.5.10 · Beta preparation
+
+During DMG packaging, guide.swift generates a bilingual README.pdf from local assets and the app version. Page 3 provides read-only diagnostics. Empty Storage and APK search results now center in the available area.
+
 ## 0.5.9 · local release candidate for testing
 
 - Separated editable owner notes from immutable MCP results. Each eligible MCP attempt with history enabled gets one row, including retained older runs. A single functional verdict can complete the row.

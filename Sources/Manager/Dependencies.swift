@@ -28,6 +28,16 @@ struct Dependencies:View {
                     if m.checking { ProgressView().controlSize(.small) }
                     Button(tr("Find components","Найти компоненты")) { Task { await m.check() } }.disabled(busy)
                 }
+                if let url=m.awaitingTools {
+                    HStack {
+                        Label(url.lastPathComponent,systemImage:"shippingbox").lineLimit(1).truncationMode(.middle)
+                        Spacer()
+                        Button(tr("Back to APK","Вернуться к APK")) { m.receive(url,preferred:"launch") }.disabled(busy)
+                        Button(cancel) { m.awaitingTools=nil }.disabled(busy)
+                    }
+                } else if m.engine != nil && !busy {
+                    Button(tr("Continue to Applications →","Перейти к приложениям →")) { m.page="catalog" }.buttonStyle(.borderedProminent)
+                }
                 Text(tr("Android CLI and apksim launch apps. aapt2 reads APK metadata. ADB enables the console. Homebrew is optional if you already have the CLI.",
                         "Для запуска нужны Android CLI и apksim. aapt2 читает сведения об APK. ADB нужен для консоли. При наличии CLI Homebrew необязателен."))
                 EnvironmentCard(m:m,action:$action)
@@ -120,13 +130,14 @@ private struct SetupSheet:View {
     let item:Component?
     let plan:[SetupStep]
     var full=false
+    @LocalState private var repair=Maintenance.pendingRepair
     @LocalState private var privateTarget=true
     private var switchToPrivate:Bool { privateTarget && m.tools.toolHome==nil && plan != [.cli] }
     private var steps:[SetupStep] {
         switchToPrivate && full ? SetupStep.allCases.filter { $0 != .cli || m.tools.cli==nil } : plan
     }
     private func start() {
-        let local=switchToPrivate, requested=steps
+        let local=switchToPrivate, requested=steps, pending=repair
         let m=self.m
         dismiss()
         Task {
@@ -136,7 +147,7 @@ private struct SetupSheet:View {
                     await m.install([.cli])
                     guard m.tools.cli != nil, m.components.contains(where:{ $0.id=="Android CLI" && $0.version != nil }) else { return }
                 }
-                await m.maintenance.perform(.environment,m)
+                await m.maintenance.perform(.environment,m,repair:pending)
                 guard m.tools.toolHome != nil, m.tools.cli != nil else { return }
                 await m.install(requested.filter { $0 != .cli })
             } else { await m.install(requested) }
@@ -201,8 +212,8 @@ private struct SetupSheet:View {
                             Text(privateTarget ?
                                 tr("Recommended. Separate packages and Android app data. The CLI launcher stays shared. Google may download additional CLI files. You can switch back later.",
                                    "Рекомендуем. Пакеты и данные Android хранятся отдельно. Загрузчик CLI остаётся общим. Google может загрузить файлы CLI. Можно вернуться в системную среду.") :
-                                tr("Other projects may use this SDK. Packages installed here are protected from removal in Manager.",
-                                   "Этот SDK могут использовать другие проекты. Менеджер не удаляет пакеты из системной среды."))
+                                tr("Other projects may use this SDK. Manager records new installations. Removing them later may affect other projects.",
+                                   "Этот SDK могут использовать другие проекты. Менеджер запомнит новые установки. Их удаление может затронуть другие проекты."))
                                 .foregroundStyle(privateTarget ? Color.secondary : .orange)
                         }
                         if plan.contains(.cli) {
@@ -213,6 +224,7 @@ private struct SetupSheet:View {
                                 "Загрузка с серверов Google и при необходимости Homebrew. Установим только отсутствующие компоненты. Homebrew выберет доступную версию CLI. При отмене установленные пакеты сохранятся."))
                         let target=switchToPrivate ? Tools.scoped(m.maintenance.plannedHome) : m.tools
                         if switchToPrivate {
+                            if let repair { RepairNotice(repair:repair) }
                             Text("HOME · "+m.maintenance.plannedHome).font(.caption.monospaced())
                         }
                         if let bytes=m.diskSpace(target) {

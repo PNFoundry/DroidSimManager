@@ -10,6 +10,11 @@
 - Check the installed MCP helper after an upgrade.
 - Validate engine capabilities before enabling new tool versions.
 
+<!-- section: after-beta -->
+## After public beta
+
+- Keep quick restart and add a separate action to edit the last launch settings. Canceling should leave the running session intact.
+
 <!-- section: research -->
 ## Research
 

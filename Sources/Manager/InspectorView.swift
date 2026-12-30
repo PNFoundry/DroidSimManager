@@ -72,6 +72,8 @@ extension InspectorPage {
 
 struct InspectorView: View {
     @Bindable var model: InspectorModel
+    let m:Model
+    @FocusState private var sectionsFocused:Bool
     @LocalState private var dropping = false
     var body: some View {
         VStack(alignment:.leading,spacing:14) {
@@ -83,13 +85,22 @@ struct InspectorView: View {
                 }
                 Spacer()
                 if model.loading { Button(cancel) { model.cancel() } }
-                Button(tr("Open APK…","Открыть APK…"),systemImage:"folder") { model.choose() }.buttonStyle(.borderedProminent)
+                Button(tr("Inspect another APK…","Исследовать другой APK…"),systemImage:"folder") { model.choose() }
+            }
+            Text(tr("Technical details only. Inspection does not launch the app.","Здесь можно изучить APK без запуска приложения.")).foregroundStyle(.secondary)
+            if let url=model.url {
+                HStack {
+                    Button(m.engine==nil ? tr("Set up for launch…","Настроить запуск…") : launch) { m.receive(url,preferred:"launch") }.buttonStyle(.borderedProminent)
+                    Button(tr("Add to catalog…","Добавить в каталог…")) { m.receive(url,preferred:"add") }
+                }.disabled(model.loading || m.checking)
             }
             if let report = model.result {
                 HStack(alignment:.top,spacing:14) {
                     List(InspectorPage.allCases,id:\.self,selection:$model.section) { item in
                         Text(item.title).font(.callout).tag(item)
                     }.listStyle(.sidebar).frame(width:177)
+                        .focused($sectionsFocused)
+                        .onAppear { sectionsFocused=true }
                     InspectorDetail(report:report,section:model.section,query:$model.query)
                         .id(model.section).frame(maxWidth:.infinity,maxHeight:.infinity,alignment:.topLeading)
                 }.onChange(of:model.section) { _,_ in model.query = "" }
@@ -103,9 +114,7 @@ struct InspectorView: View {
             }
         }.padding(20).overlay { if dropping { RoundedRectangle(cornerRadius:12).stroke(.indigo,lineWidth:3) } }
         .dropDestination(for:URL.self) { urls,_ in
-            guard urls.count==1,let url=urls.first else { return false }
-            model.open(url)
-            return true
+            return m.dropAPKs(urls)
         } isTargeted: { dropping = $0 }
     }
 }

@@ -243,6 +243,21 @@ import WebKit
         await slow.waitForStop()
         guard slow.attempt?.outcome == .ended else { throw Failure.unavailable("timeout argument") }
         m.page="catalog"
+        try await snapshot("start0511")
+        let dropped=dir.appendingPathComponent("Counter-1.0.apk")
+        guard !m.dropAPKs([stub]), m.dropAPKs([dropped]), m.incoming?.url==dropped else { throw Failure.unavailable("APK drop") }
+        try await Task.sleep(for:.milliseconds(600))
+        guard let chooser=window.attachedSheet?.contentView else { throw Failure.unavailable("APK actions") }
+        try capture(chooser,"action0511")
+        m.incoming=nil
+        try await Task.sleep(for:.milliseconds(400))
+        AboutPanel.shared.show()
+        AboutPanel.shared.show()
+        try await Task.sleep(for:.milliseconds(400))
+        let about=NSApp.windows.filter { $0 is NSPanel && $0.isVisible && $0.title.contains("DroidSim") }
+        guard about.count==1, let info=about.first?.contentView else { throw Failure.unavailable("About window") }
+        try capture(info,"about0511")
+        about.first?.close()
         m.folder=dir
         m.files=(0..<15).map { APK(url:dir.appendingPathComponent("Example-\($0).apk"),size:100,metadata:"native-code: 'x86_64'") }
         try await snapshot("catalog40")
@@ -318,11 +333,41 @@ import WebKit
                 guard dark==(theme=="dark") else { throw Failure.unavailable("theme "+theme) }
             }
         }
+        let savedAppearance=NSApp.appearance
+        defer { NSApp.appearance=savedAppearance }
+        let keys=["pn.apkAction","catalogRefreshSeconds","catalogSort","catalogReverse","catalogPinActive","pn.resourceSeconds"]
+        let originals=keys.map { UserDefaults.standard.object(forKey:$0) }
+        defer {
+            for (key,value) in zip(keys,originals) { UserDefaults.standard.set(value,forKey:key) }
+        }
+        m.folder=nil
+        for dark in [false,true] {
+            NSApp.appearance=NSAppearance(named:dark ? .darkAqua:.aqua)
+            InterfaceLanguage.shared.choice="en"
+            UserDefaults.standard.set(dark ? "light":"dark",forKey:themeKey)
+            try await Task.sleep(for:.milliseconds(500))
+            guard window.effectiveAppearance.name != NSApp.effectiveAppearance.name else { throw Failure.unavailable("forced theme") }
+            await m.maintenance.perform(.settings,m)
+            try await snapshot(dark ? "reset0511-dark":"reset0511-light")
+            guard InterfaceLanguage.shared.choice=="system",window.effectiveAppearance.name==NSApp.effectiveAppearance.name else { throw Failure.unavailable("system appearance") }
+        }
+        NSApp.appearance=savedAppearance
+        print("PASS reset in both themes, APK chooser and single About panel")
         m.page="media"
         try await snapshot("media056")
         m.page="tools"
-        try await mockInstallation(m)
-        try await snapshot("managed54")
+        try await mockInstallation(m) {
+            try await snapshot("managed54")
+            for mode in [CleanupMode.overview,.space,.uninstall] {
+                m.testCleanup=mode
+                try await Task.sleep(for:.milliseconds(850))
+                guard let body=window.attachedSheet?.contentView else { throw Failure.unavailable("disk space sheet") }
+                try capture(body,"disk0513-"+mode.rawValue)
+                m.testCleanup=nil
+                try await Task.sleep(for:.milliseconds(400))
+            }
+            print("PASS disk usage and uninstall preview")
+        }
         m.page="matrix"
         let scaleKey="pn.journal.scale"
         let oldScale=UserDefaults.standard.object(forKey:scaleKey)

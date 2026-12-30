@@ -26,6 +26,38 @@ public struct LocalPackage:Identifiable,Equatable,Sendable {
 
 public enum PackageFailure:Error { case unsafe, occupied, changed, move }
 
+public struct EnvironmentRepair:Equatable,Sendable {
+    public let path:String
+    private let device:dev_t
+    private let inode:ino_t
+    private let birth:Int
+    private let nanos:Int
+
+    private static func eligible(_ s:stat)->Bool {
+        s.st_uid==getuid() && s.st_mode & S_IFMT == S_IFDIR && s.st_mode & 0o7777 == 0o755
+    }
+
+    public init?(path:String) {
+        let name=URL(fileURLWithPath:path).lastPathComponent
+        guard name.range(of:#"^\.pn-droidsim-[0-9a-f]{12}$"#,options:.regularExpression) != nil else {return nil}
+        var s=stat()
+        guard lstat(path,&s)==0,Self.eligible(s) else {return nil}
+        self.path=path
+        device=s.st_dev;inode=s.st_ino
+        birth=s.st_birthtimespec.tv_sec;nanos=s.st_birthtimespec.tv_nsec
+    }
+
+    public func apply() throws {
+        let fd=open(path,O_RDONLY|O_DIRECTORY|O_NOFOLLOW_ANY|O_CLOEXEC)
+        guard fd>=0 else {throw PackageFailure.unsafe}
+        defer {close(fd)}
+        var s=stat()
+        guard fstat(fd,&s)==0,Self.eligible(s),device==s.st_dev,inode==s.st_ino,
+              birth==s.st_birthtimespec.tv_sec,nanos==s.st_birthtimespec.tv_nsec else {throw PackageFailure.changed}
+        guard fchmod(fd,0o700)==0 else {throw PackageFailure.unsafe}
+    }
+}
+
 public struct PackageStore:Sendable {
     let home:URL
     public init() { home=URL(fileURLWithPath:NSHomeDirectory(),isDirectory:true) }
@@ -97,6 +129,33 @@ public struct PackageStore:Sendable {
         if let bin=tools.aapt,let p=snapshot(.build,URL(fileURLWithPath:bin).deletingLastPathComponent().lastPathComponent),
            p.original.appendingPathComponent("aapt2").path==bin { result.append(p) }
         return result
+    }
+    // Never adopt an existing installation merely because its version changed.
+    public func installationTarget(_ step:SetupStep,tools:Tools,cliVersion:String?) throws -> URL? {
+        guard step != .cli else { return nil }
+        if step != .pack && tools.sdkRoot != sdk.path { return nil }
+        try requireAbsent(step,cliVersion:cliVersion)
+        return root(step,step == .pack ? cliVersion ?? "" : step == .build ? "36.1.0" : "1.0")
+    }
+    public func receiptCandidate(_ step:SetupStep,target:URL) -> LocalPackage? {
+        let version = step == .adb ? "1.0" : step == .pack ? target.deletingLastPathComponent().lastPathComponent : target.lastPathComponent
+        guard let item=snapshot(step,version),item.original.path==target.path else { return nil }
+        return item
+    }
+    public func managedInstallations(_ ledger:PackageLedger) -> [LocalPackage] {
+        inventory().filter {ledger.owns($0)}
+    }
+    public func inventory() -> [LocalPackage] {
+        var items=[LocalPackage]()
+        for (step,base) in [(SetupStep.pack,home.appendingPathComponent(".android/cli/packs")),(.build,sdk.appendingPathComponent("build-tools"))] {
+            guard let fd=try? directory(base) else { continue }
+            defer { close(fd) }
+            for version in ((try? FileManager.default.contentsOfDirectory(atPath:base.path)) ?? []).prefix(512) {
+                if let p=snapshot(step,version) { items.append(p) }
+            }
+        }
+        if let p=snapshot(.adb,"1.0") { items.append(p) }
+        return items
     }
     public func backups() -> [LocalPackage] {
         guard let fd=try? directory(vault) else { return [] }
@@ -207,7 +266,7 @@ public struct PackageLedger {
 }
 
 extension PackageStore {
-    // Deletion authority requires both a matching receipt and a private installation.
+    // The receipt and current filesystem snapshot must agree in either environment.
     public func removeOwned(_ items:[LocalPackage],ledger:PackageLedger) throws {
         guard !items.isEmpty,items.allSatisfy({ ledger.owns($0) && $0.savedAt==nil }) else { throw PackageFailure.unsafe }
         for item in items { try verify(item) }
@@ -233,5 +292,42 @@ extension PackageStore {
         }
         let fd=try directory(parent)
         close(fd)
+    }
+}
+
+extension PackageStore {
+    /// An opt-in whole-environment cleanup must not subsume unrelated SDKs or instances.
+    public func permitsWholeEnvironment(ledger:PackageLedger,instances:Set<String>) -> Bool {
+        guard home.lastPathComponent.range(of:#"^\.pn-droidsim-[0-9a-f]{12}$"#,options:.regularExpression) != nil else { return false }
+        let installed=managedInstallations(ledger)
+        func only(_ dir:URL,_ allowed:Set<String>)->Bool {
+            var s=stat()
+            if lstat(dir.path,&s) != 0 { return errno==ENOENT }
+            guard let fd=try? directory(dir) else { return false }
+            defer { close(fd) }
+            guard let names=try? FileManager.default.contentsOfDirectory(atPath:dir.path) else { return false }
+            return names.allSatisfy { $0==".DS_Store" || allowed.contains($0) }
+        }
+        let android=home.appendingPathComponent(".android")
+        let packs=android.appendingPathComponent("cli/packs")
+        let cliPacks=installed.filter{$0.step == .pack}
+        let builds=installed.filter{$0.step == .build}
+        var sdkNames:Set<String>=["build-tools",".temp",".knownPackages"]
+        if installed.contains(where:{$0.step == .adb}) { sdkNames.insert("platform-tools") }
+        guard only(home,["Library",".android",".apksim"]),
+              only(home.appendingPathComponent("Library"),["Android","Application Support","Caches","Preferences"]),
+              only(home.appendingPathComponent("Library/Android"),["sdk"]),
+              only(home.appendingPathComponent(".apksim/run"),instances),
+              only(sdk,sdkNames),only(sdk.appendingPathComponent("build-tools"),Set(builds.map(\.version))),
+              only(vault,Set(backups().filter{ledger.owns($0)}.map{$0.location.lastPathComponent})) else { return false }
+        if let fd=try? directory(packs) {
+            defer { close(fd) }
+            guard let names=try? FileManager.default.contentsOfDirectory(atPath:packs.path) else { return false }
+            for name in names where name != "lock" && name != ".DS_Store" {
+                guard Tools.version(name)==name,
+                      only(packs.appendingPathComponent(name),cliPacks.contains(where:{$0.version==name}) ? ["apksim"]:[]) else { return false }
+            }
+        } else if FileManager.default.fileExists(atPath:packs.path) { return false }
+        return true
     }
 }

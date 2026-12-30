@@ -235,3 +235,27 @@ func realLaunchModes() async throws {
     #expect(slow.contains("resumed and idle"))
     _ = try await engine.call(["reset",instance])
 }
+
+@Test func commandHistoryKeepsDraftAndStopsAtEdges() {
+    var history=CommandHistory()
+    #expect(history.navigate(previous:true,draft:"draft")=="draft")
+    history.append("getprop ro.droidsim")
+    history.append("dumpsys battery")
+    history.append("dumpsys battery")
+    #expect(history.navigate(previous:true,draft:"pm")=="dumpsys battery")
+    #expect(history.navigate(previous:true,draft:"")=="getprop ro.droidsim")
+    #expect(history.navigate(previous:true,draft:"")=="getprop ro.droidsim")
+    #expect(history.navigate(previous:false,draft:"")=="dumpsys battery")
+    #expect(history.navigate(previous:false,draft:"")=="pm")
+    #expect(history.navigate(previous:false,draft:"pm")=="pm")
+}
+
+@Test func adbHelpCommandsUseOnlySelectedEndpoint() throws {
+    let bridge=Bridge(adb:"adb",port:5557)
+    for line in ["getprop ro.product.model","getprop ro.build.version.release","dumpsys battery","dumpsys window","pm list packages","pm list packages -3","settings get system screen_brightness"] {
+        let expected=["-s","127.0.0.1:5557","shell"]+line.split(separator:" ").map(String.init)
+        #expect(try bridge.shell(line).args==expected)
+    }
+    #expect(throws:Failure.self) { try bridge.shell("adb shell getprop") }
+    #expect(throws:Failure.self) { try bridge.shell("dumpsys battery | grep status") }
+}

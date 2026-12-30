@@ -22,6 +22,18 @@
 
 See [Host integration](HOST_INTEGRATION.md) for the 0.2.0 synthetic HostProbe results. The engine SDL/CoreAudio output and CLI-injected events were measured on the Mac above. No new third-party APK compatibility is inferred.
 
+<!-- section: mcp-pair -->
+## MCP check on two APKs
+
+Both instances ran concurrently with the standard mode and `phone` profile on Android CLI 1.1.17205650 and apksim 0.1.0-bazel. Durations include time spent waiting for commands.
+
+| APK | Observed result |
+| --- | --- |
+| Shattered Pixel Dungeon 4.0.4 (937) | A tap on **Enter the Dungeon** opened the hero selector. The game continued running after Telegram stopped. Manager stopped it after about 101 seconds. |
+| Telegram 13.4.6 (74219) | The process ran for about 94 seconds and stopped on request. The session reported no error. The UI, authentication and media were not checked during this run. |
+
+The observations below come from separate tests and may involve other versions.
+
 <!-- section: selected-observations -->
 ## Selected observations
 
@@ -38,4 +50,4 @@ Results vary by machine, Manager build and APK version.
 | VLC | Window opened then stalled |
 | Fossify Clock | Missing document picker for audio |
 
-Two independent reports of Manager failing to open remain unresolved. One involves an M2 on macOS 15.0. Gatekeeper attribution is unconfirmed.
+On a MacBook Neo under a second user account, the button appeared after clicking Done for a DMG downloaded via Google Drive. The Manager opened after two confirmations and a password prompt without Terminal. Separately, one of two testers reported success after quarantine removal. The other failure remains unexplained.

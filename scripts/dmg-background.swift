@@ -31,8 +31,8 @@ for scale in [1,2] {
         .font:NSFont.systemFont(ofSize:16,weight:.bold),
         .foregroundColor:NSColor(srgbRed:0.76,green:0.06,blue:0.12,alpha:1)])
     line("1.  Drag the app to Applications",138,21)
-    line("2.  Read README before first launch",100,21)
-    line("Gatekeeper & SDK setup   ·   EN / RU",66,16,true)
+    line("2.  Open README.pdf for setup",100,21)
+    line("Gatekeeper & SDK setup   ·   RU / EN",66,16,true)
     NSGraphicsContext.current=nil
     try bitmap.representation(using:.png,properties:[:])!.write(to:folder.appendingPathComponent(scale==1 ? "install.png":"install@2x.png"))
 }
