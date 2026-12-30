@@ -200,6 +200,14 @@ struct DiskPanel:View {
             chosen.insert(row.id)
         } else { chosen.remove(row.id) }
     }
+    private var usageSummary:String {
+        let active = service.privateHome == nil
+            ? tr("Active · System","Активна системная среда")
+            : tr("Active · Manager","Активна среда менеджера")
+        let listed = tr("Listed items ≈ ","Учтено ≈ ") + mediaBytes(total)
+        let available = tr("Available ","Свободно ") + (free.map(mediaBytes) ?? "—")
+        return [active, listed, available].joined(separator:" · ")
+    }
     var body:some View {
         VStack(alignment:.leading,spacing:12) {
             HStack {
@@ -218,8 +226,7 @@ struct DiskPanel:View {
                 }.pickerStyle(.segmented).labelsHidden().disabled(scanning)
                 .onChange(of:mode) { _,_ in rows=[];chosen=[];message="";scanning=true;refreshID=UUID() }
             }
-            Text((service.privateHome==nil ? tr("Active · System","Активна системная среда"):tr("Active · Manager","Активна среда менеджера"))+" · " +
-                 tr("Listed items ≈ ","Учтено ≈ ")+mediaBytes(total)+" · "+tr("Available ","Свободно ")+(free.map(mediaBytes) ?? "—"))
+            Text(usageSummary)
                 .foregroundStyle(.secondary)
             if let root=privateRoot,!Maintenance.recognized(root.path) {
                 Text(tr("Manager environment missing or changed. Its contents are excluded.",
