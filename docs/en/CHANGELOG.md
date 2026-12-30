@@ -8,6 +8,8 @@ Dependencies groups disk usage, cleanup and uninstall preparation under Manage d
 
 Build 25. If the CLI recreated the environment folder with mode 0755, confirm the change to 0700 when switching. Only the root directory permissions change. Packages without a matching receipt remain protected.
 
+Build 26 simplifies the disk usage summary for compatibility with the compiler on GitHub Actions.
+
 ## 0.5.12 · Disk space management
 
 Question marks explain eight sidebar destinations. Dependencies → Maintenance shows disk usage, large files and uninstall preparation. Manager tracks new standard system SDK and apksim package installations. Existing and unverified packages stay protected.

@@ -9,7 +9,7 @@ codesign --verify --deep --strict "$app"
 codesign --verify --strict "$helper"
 plutil -lint "$app/Contents/Info.plist"
 test "$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")" = 0.5.13
-test "$(plutil -extract CFBundleVersion raw "$app/Contents/Info.plist")" = 25
+test "$(plutil -extract CFBundleVersion raw "$app/Contents/Info.plist")" = 26
 test "$(plutil -extract PNReleaseChannel raw "$app/Contents/Info.plist")" = beta
 cmp LICENSE "$app/Contents/Resources/LICENSE"
 cmp THIRD_PARTY_NOTICES.md "$app/Contents/Resources/THIRD_PARTY_NOTICES.md"

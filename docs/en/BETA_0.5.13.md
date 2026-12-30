@@ -2,7 +2,7 @@
 
 **English** · [Русский](../ru/BETA_0.5.13.md) · [Contents](README.md) · [Project home](../../README.md) <!-- docs-nav -->
 
-Build 25, Apple silicon, macOS 14+. Ad hoc signature without notarization. Use trusted test APKs and synthetic data. Full VM isolation is absent. Run only one Manager version at a time. Before rolling back, close the Manager and back up `~/Library/Application Support/dev.pn.droidsim.manager`. Older versions may lack new journal fields and hang status.
+Build 26, Apple silicon, macOS 14+. Ad hoc signature without notarization. Use trusted test APKs and synthetic data. Full VM isolation is absent. Run only one Manager version at a time. Before rolling back, close the Manager and back up `~/Library/Application Support/dev.pn.droidsim.manager`. Older versions may lack new journal fields and hang status.
 
 **0.5.13 priorities**
 

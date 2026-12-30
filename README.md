@@ -4,7 +4,7 @@
 
 A native SwiftUI manager for testing standalone Android APKs on Apple Silicon Macs. Inspect a manifest before launching, run two builds with separate data, and compare what actually worked in a local journal. Android execution uses the experimental apksim tool from Google’s Android CLI.
 
-**Beta 0.5.13 · build 25.** macOS may require explicit approval on first launch. Local builds use ad hoc signing and lack notarization. See [first launch](docs/en/FAQ.md) and [known limitations](docs/en/KNOWN_LIMITATIONS.md).
+**Beta 0.5.13 · build 26.** macOS may require explicit approval on first launch. Local builds use ad hoc signing and lack notarization. See [first launch](docs/en/FAQ.md) and [known limitations](docs/en/KNOWN_LIMITATIONS.md).
 
 > Use trusted development APKs only. Android code runs in a host process without full VM isolation. Separate instances keep app data apart but do not provide a security boundary. [Security and privacy](docs/en/SECURITY.md)
 

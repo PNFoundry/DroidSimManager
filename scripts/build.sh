@@ -22,7 +22,7 @@ cat > "$app/Contents/Info.plist" <<'PLIST'
 <key>CFBundleName</key><string>PN DroidSim Manager</string>
 <key>CFBundleDisplayName</key><string>PN DroidSim Manager</string>
 <key>CFBundleShortVersionString</key><string>0.5.13</string>
-<key>CFBundleVersion</key><string>25</string>
+<key>CFBundleVersion</key><string>26</string>
 <key>PNReleaseChannel</key><string>beta</string>
 <key>CFBundleIconFile</key><string>PN</string>
 <key>CFBundlePackageType</key><string>APPL</string>
